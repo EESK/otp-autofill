@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8" />
+<title>비밀키는 어디에 어떻게 넣어 두나 — 쉽게 보기</title>
+<style>
+  :root { --blue:#2563eb; --red:#dc2626; --green:#16a34a; --amber:#d97706; --ink:#1f2937; --mute:#6b7280; }
+  body { font: 18px/1.6 system-ui, "Malgun Gothic", sans-serif; color: var(--ink); max-width: 980px; margin: 0 auto; padding: 24px; background: #f8fafc; }
+  h1 { font-size: 30px; margin: 8px 0 4px; } h2 { font-size: 24px; margin: 0 0 8px; }
+  .lead { color: var(--mute); margin-bottom: 28px; }
+  section { background: #fff; border-radius: 18px; padding: 24px; margin: 0 0 22px; box-shadow: 0 2px 10px #0001; }
+  .row { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+  .row svg { flex: 0 0 auto; }
+  .txt { flex: 1 1 300px; }
+  .big { font-size: 22px; font-weight: 700; }
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 14px; font-weight: 700; color: #fff; }
+  .bad { background: var(--red); } .ok { background: var(--green); } .mid { background: var(--amber); } .blue { background: var(--blue); }
+  table { border-collapse: collapse; width: 100%; font-size: 17px; }
+  th, td { padding: 10px; border-bottom: 1px solid #e5e7eb; text-align: center; }
+  th:first-child, td:first-child { text-align: left; }
+  small { color: var(--mute); }
+  code { background: #eef2ff; padding: 1px 6px; border-radius: 6px; font-size: 15px; }
+</style>
+
+<h1>🔑 OTP 비밀키는 어디에 어떻게 넣어 두나</h1>
+<div class="lead">그림만 따라 보면 된다. 어려운 이름(DPAPI, PBKDF2, AES-GCM)은 맨 아래 작은 글씨로만.</div>
+
+<!-- 1. 비밀키란 -->
+<section>
+  <h2>1. 비밀키 = 번호를 찍어 내는 "도장"</h2>
+  <div class="row">
+    <svg width="360" height="170" viewBox="0 0 360 170">
+      <!-- 도장 -->
+      <rect x="20" y="40" width="70" height="60" rx="10" fill="#fde68a" stroke="#d97706" stroke-width="3"/>
+      <rect x="10" y="100" width="90" height="22" rx="6" fill="#d97706"/>
+      <text x="55" y="78" font-size="22" text-anchor="middle">🔑</text>
+      <text x="55" y="150" font-size="15" text-anchor="middle" fill="#6b7280">비밀키</text>
+      <!-- + 시계 -->
+      <text x="125" y="85" font-size="30" text-anchor="middle">+</text>
+      <circle cx="175" cy="75" r="32" fill="#fff" stroke="#1f2937" stroke-width="3"/>
+      <line x1="175" y1="75" x2="175" y2="52" stroke="#1f2937" stroke-width="3"/>
+      <line x1="175" y1="75" x2="192" y2="80" stroke="#1f2937" stroke-width="3"/>
+      <text x="175" y="150" font-size="15" text-anchor="middle" fill="#6b7280">지금 시각</text>
+      <!-- = 번호 -->
+      <text x="228" y="85" font-size="30" text-anchor="middle">=</text>
+      <rect x="250" y="50" width="100" height="50" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/>
+      <text x="300" y="83" font-size="22" font-weight="700" text-anchor="middle" fill="#2563eb">● ● ● ●</text>
+      <text x="300" y="150" font-size="15" text-anchor="middle" fill="#6b7280">6자리 번호</text>
+    </svg>
+    <div class="txt">
+      <div class="big">도장만 있으면 번호는 언제든 찍어 낼 수 있다.</div>
+      그래서 <b>도장을 누가 훔쳐 가면 끝</b>이다. 번호(30초마다 바뀜)는 들켜도 괜찮지만, 도장은 꼭 숨겨야 한다.<br>
+      문제는 "컴퓨터 안 어디에, 어떻게 숨기느냐"다.
+    </div>
+  </div>
+</section>
+
+<!-- 2. 평문 -->
+<section>
+  <h2>2. 그냥 두기 <span class="tag bad">위험</span> — 기존 Authenticator 확장 기본값</h2>
+  <div class="row">
+    <svg width="360" height="190" viewBox="0 0 360 190">
+      <!-- 집 -->
+      <polygon points="40,80 120,25 200,80" fill="#fca5a5" stroke="#dc2626" stroke-width="3"/>
+      <rect x="55" y="80" width="130" height="80" fill="#fff" stroke="#dc2626" stroke-width="3"/>
+      <rect x="105" y="110" width="30" height="50" fill="#fecaca" stroke="#dc2626" stroke-width="2"/>
+      <!-- 매트 위 열쇠 -->
+      <rect x="85" y="162" width="70" height="12" rx="4" fill="#a3a3a3"/>
+      <text x="120" y="160" font-size="22" text-anchor="middle">🔑</text>
+      <!-- 도둑 복사 -->
+      <text x="270" y="105" font-size="56" text-anchor="middle">🦹</text>
+      <path d="M220 150 Q 250 175 160 168" stroke="#dc2626" stroke-width="3" fill="none" stroke-dasharray="6 5"/>
+      <text x="270" y="150" font-size="15" text-anchor="middle" fill="#dc2626">폴더만 복사하면</text>
+      <text x="270" y="170" font-size="15" text-anchor="middle" fill="#dc2626">도장 그대로 가져감</text>
+    </svg>
+    <div class="txt">
+      <div class="big">도장을 현관 매트 위에 올려 둔 것.</div>
+      브라우저 저장 폴더를 누가 복사하거나, 백업 파일이 새 나가면 <b>도장이 그대로 보인다.</b><br>
+      Authenticator 확장은 "암호 설정"을 따로 켜야만 잠근다. 기본은 꺼져 있다.
+    </div>
+  </div>
+</section>
+
+<!-- 3. 지금 DPAPI -->
+<section>
+  <h2>3. 지금 내 확장 <span class="tag ok">안전</span> — Windows 금고 + 경비원</h2>
+  <div class="row">
+    <svg width="400" height="220" viewBox="0 0 400 220">
+      <!-- 컴퓨터 -->
+      <rect x="10" y="20" width="250" height="160" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="3"/>
+      <text x="135" y="44" font-size="15" text-anchor="middle" fill="#2563eb" font-weight="700">내 컴퓨터 · 내 Windows 계정</text>
+      <!-- 브라우저 -->
+      <rect x="25" y="60" width="95" height="100" rx="10" fill="#fff" stroke="#1f2937" stroke-width="2"/>
+      <text x="72" y="80" font-size="13" text-anchor="middle">브라우저</text>
+      <rect x="45" y="95" width="55" height="45" rx="6" fill="#94a3b8"/>
+      <text x="72" y="125" font-size="20" text-anchor="middle">🔒</text>
+      <text x="72" y="155" font-size="12" text-anchor="middle" fill="#6b7280">잠긴 상자</text>
+      <!-- 경비원 -->
+      <text x="190" y="115" font-size="46" text-anchor="middle">💂</text>
+      <text x="190" y="150" font-size="13" text-anchor="middle">경비원 host.exe</text>
+      <path d="M120 110 L160 110" stroke="#2563eb" stroke-width="3" marker-end="url(#a)"/>
+      <!-- 밖의 도둑 -->
+      <text x="340" y="105" font-size="48" text-anchor="middle">🦹</text>
+      <text x="340" y="140" font-size="13" text-anchor="middle" fill="#dc2626">상자를 들고 나가도</text>
+      <text x="340" y="158" font-size="13" text-anchor="middle" fill="#dc2626">못 연다 ✋</text>
+      <text x="10" y="205" font-size="13" fill="#6b7280">경비원은 "이 컴퓨터, 이 계정" 안에서만 상자를 연다</text>
+      <defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker></defs>
+    </svg>
+    <div class="txt">
+      <div class="big">도장을 상자에 넣어 잠갔다. 열쇠는 Windows가 갖고 있다.</div>
+      상자를 열 수 있는 건 <b>이 컴퓨터에서 내 계정으로 로그인했을 때</b>뿐. 상자를 복사해 다른 컴퓨터로 가져가면 못 연다.<br>
+      브라우저는 직접 Windows 금고를 못 만져서, <b>경비원(host.exe)</b>에게 "열어 줘" 부탁한다. 연 도장은 브라우저를 닫으면 사라지는 메모리에만 둔다.<br>
+      <small>단점: 경비원은 따로 설치해야 한다. 웹스토어 설치로는 경비원을 데려올 수 없다.</small>
+    </div>
+  </div>
+</section>
+
+<!-- 4. 공개 계획: 암호 잠금 -->
+<section>
+  <h2>4. 공개 버전 계획 <span class="tag blue">경비원 없이</span> — 내 암호로 잠그기</h2>
+  <div class="row">
+    <svg width="600" height="210" viewBox="0 0 600 210">
+      <!-- 암호 -->
+      <rect x="10" y="60" width="100" height="50" rx="10" fill="#fff" stroke="#1f2937" stroke-width="2"/>
+      <text x="60" y="92" font-size="18" text-anchor="middle">✱✱✱✱✱</text>
+      <text x="60" y="135" font-size="14" text-anchor="middle" fill="#6b7280">내가 정한 암호</text>
+      <!-- 맷돌 -->
+      <path d="M115 85 L150 85" stroke="#1f2937" stroke-width="3" marker-end="url(#b)"/>
+      <circle cx="200" cy="85" r="42" fill="#e5e7eb" stroke="#6b7280" stroke-width="3"/>
+      <circle cx="200" cy="85" r="10" fill="#6b7280"/>
+      <text x="200" y="20" font-size="14" text-anchor="middle" fill="#6b7280">10만 번 갈기</text>
+      <text x="200" y="150" font-size="14" text-anchor="middle" fill="#6b7280">열쇠 만들기</text>
+      <text x="200" y="168" font-size="12" text-anchor="middle" fill="#6b7280">(도둑이 하나씩 맞혀 보기 엄청 느리게)</text>
+      <!-- 열쇠 -->
+      <path d="M245 85 L280 85" stroke="#1f2937" stroke-width="3" marker-end="url(#b)"/>
+      <text x="305" y="95" font-size="34" text-anchor="middle">🗝️</text>
+      <!-- 자물쇠 + 봉인 -->
+      <path d="M330 85 L365 85" stroke="#1f2937" stroke-width="3" marker-end="url(#b)"/>
+      <rect x="375" y="50" width="90" height="75" rx="10" fill="#94a3b8"/>
+      <text x="420" y="98" font-size="30" text-anchor="middle">🔒</text>
+      <circle cx="462" cy="52" r="14" fill="#dc2626"/>
+      <text x="462" y="57" font-size="12" text-anchor="middle" fill="#fff" font-weight="700">봉</text>
+      <text x="420" y="150" font-size="14" text-anchor="middle" fill="#6b7280">자물쇠 + 봉인 스티커</text>
+      <text x="420" y="168" font-size="12" text-anchor="middle" fill="#6b7280">(누가 상자를 건드리면 티가 남)</text>
+      <!-- 저장 -->
+      <path d="M475 85 L515 85" stroke="#1f2937" stroke-width="3" marker-end="url(#b)"/>
+      <text x="545" y="98" font-size="34" text-anchor="middle">💾</text>
+      <text x="545" y="150" font-size="13" text-anchor="middle" fill="#6b7280">브라우저에</text>
+      <text x="545" y="166" font-size="13" text-anchor="middle" fill="#6b7280">보관</text>
+      <defs><marker id="b" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker></defs>
+    </svg>
+  </div>
+  <div class="txt" style="margin-top:8px">
+    <div class="big">Windows 금고 대신, 내가 정한 암호로 상자를 잠근다.</div>
+    도둑이 상자를 가져가도 <b>내 암호를 모르면 못 연다.</b> 암호를 한 글자씩 바꿔 가며 맞혀 보려 해도, 열쇠 하나 만드는 데 맷돌을 10만 번 돌려야 해서 아주 느리다.
+  </div>
+</section>
+
+<!-- 5. 하루 쓰는 흐름 -->
+<section>
+  <h2>5. 하루에 몇 번 암호를 치나? — 브라우저 켤 때 1번</h2>
+  <div class="row">
+    <svg width="620" height="170" viewBox="0 0 620 170">
+      <!-- 아침 -->
+      <text x="60" y="60" font-size="40" text-anchor="middle">☀️</text>
+      <text x="60" y="100" font-size="14" text-anchor="middle">브라우저 켬</text>
+      <path d="M100 60 L140 60" stroke="#1f2937" stroke-width="3" marker-end="url(#c)"/>
+      <!-- 암호 1회 -->
+      <rect x="150" y="35" width="110" height="50" rx="10" fill="#fff" stroke="#2563eb" stroke-width="3"/>
+      <text x="205" y="67" font-size="16" text-anchor="middle">✱✱✱ 입력</text>
+      <text x="205" y="105" font-size="14" text-anchor="middle" fill="#2563eb" font-weight="700">딱 1번</text>
+      <path d="M265 60 L305 60" stroke="#1f2937" stroke-width="3" marker-end="url(#c)"/>
+      <!-- 메모리 -->
+      <text x="350" y="70" font-size="40" text-anchor="middle">🧠</text>
+      <text x="350" y="105" font-size="14" text-anchor="middle">도장을 머릿속(메모리)에</text>
+      <text x="350" y="123" font-size="14" text-anchor="middle">하루 종일 자동 입력</text>
+      <path d="M410 60 L450 60" stroke="#1f2937" stroke-width="3" marker-end="url(#c)"/>
+      <!-- 밤 -->
+      <text x="500" y="70" font-size="40" text-anchor="middle">🌙</text>
+      <text x="500" y="105" font-size="14" text-anchor="middle">브라우저 닫음</text>
+      <text x="500" y="123" font-size="14" text-anchor="middle">→ 머릿속 도장 사라짐</text>
+      <text x="500" y="141" font-size="14" text-anchor="middle">(상자는 잠긴 채 남음)</text>
+      <defs><marker id="c" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker></defs>
+    </svg>
+  </div>
+  <div class="txt">
+    <b>경비원(host.exe)까지 설치한 사람은?</b> 경비원이 상자를 대신 열어 주니 <b>암호도 안 쳐도 된다</b>(지금 내 방식 그대로).<br>
+    즉 공개 버전 = "기본은 암호 1번, 경비원 있으면 암호 없이".
+  </div>
+</section>
+
+<!-- 6. 비교 -->
+<section>
+  <h2>6. 한눈에 비교</h2>
+  <table>
+    <tr><th></th><th>그냥 두기<br><small>Authenticator 기본</small></th><th>Windows 금고<br><small>지금 내 확장</small></th><th>내 암호 잠금<br><small>공개 버전 기본</small></th></tr>
+    <tr><td>저장 폴더를 복사해 가면</td><td>😱 도장 보임</td><td>😊 못 엶</td><td>😊 암호 없인 못 엶</td></tr>
+    <tr><td>내가 할 일</td><td>없음</td><td>경비원 설치 1번</td><td>브라우저 켤 때 암호 1번</td></tr>
+    <tr><td>웹스토어 설치만으로 되나</td><td>✅</td><td>❌ 경비원 따로</td><td>✅</td></tr>
+    <tr><td>컴퓨터 안에 도둑(악성코드)이 이미 있으면</td><td>😱</td><td>😟 못 막음</td><td>😟 못 막음</td></tr>
+  </table>
+  <p><small>마지막 줄은 어떤 방식도 못 막는다. 컴퓨터 안에 들어온 도둑은 로그인된 화면 자체를 가져갈 수 있어서다. 그래서 목표는 "폴더·백업이 새도 안전"이다.</small></p>
+</section>
+
+<section>
+  <h2>어려운 이름 풀이</h2>
+  <ul>
+    <li><code>DPAPI</code> — Windows 금고. 이 컴퓨터·이 계정에서만 열린다.</li>
+    <li><code>host.exe</code> (네이티브 메시징 호스트) — 브라우저 대신 금고를 여는 경비원.</li>
+    <li><code>PBKDF2</code> — 암호를 10만 번 갈아서 열쇠를 만드는 맷돌.</li>
+    <li><code>AES-GCM</code> — 튼튼한 자물쇠 + 봉인 스티커(내용이 바뀌면 열 때 알아챔).</li>
+    <li><code>storage.local</code> — 브라우저의 서랍(디스크, 껐다 켜도 남음). 잠긴 상자를 여기 둔다.</li>
+    <li><code>storage.session</code> — 브라우저의 머릿속(메모리, 끄면 사라짐). 연 도장을 여기 둔다.</li>
+  </ul>
+</section>
+</html>

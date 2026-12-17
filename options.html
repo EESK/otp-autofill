@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko" hidden><!-- 잠겼는지 확인 전엔 숨김(해제 화면으로 넘어갈 때 번쩍임 방지) -->
+<meta charset="utf-8" />
+<title>OTP 자동 입력 — 설정</title>
+<style>
+  body { font: 13px system-ui, sans-serif; margin: 12px; min-width: 760px; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { padding: 4px; text-align: left; }
+  td input:not([type=checkbox]) { width: 100%; box-sizing: border-box; font: inherit; }
+  .name { width: 15%; } .host { width: 22%; } .auto { white-space: nowrap; } .auto button { font-size: 11px; }
+  .st { font-size: 12px; color: #555; white-space: nowrap; }
+  .ok { color: #0a7; } .bad { color: #c33; }
+  small { color: #666; }
+  fieldset { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
+  fieldset.first { border: 2px solid #2563eb; background: #eef4ff; }
+  #first { margin: 0 0 6px; color: #1d4ed8; }
+</style>
+<h3>OTP 자동 입력</h3>
+<fieldset id="mode"><legend>비밀키 보호 방식 — 지금: <b id="cur"></b></legend>
+  <p id="first" hidden>👋 처음이면 <b>비밀키를 어떻게 지킬지</b> 먼저 고르고 "이 방식으로 바꾸기"를 누르세요. 설치 없이 쓰려면 <b>패스키</b>나 <b>암호</b>.</p>
+  <label><input type="radio" name="m" value="hello" /> 패스키 <small>— 브라우저 켤 때 지문·얼굴·PIN 1번. 크롬에서는 Google 비밀번호 관리자에 저장된다(이 PC의 Windows Hello는 확장 주소용 패스키를 지원하지 않음)</small></label><br />
+  <label><input type="radio" name="m" value="password" /> 암호 <small>— 브라우저 켤 때 암호 1번</small></label>
+  <span id="pwnew" hidden><input type="password" id="pw1" placeholder="새 암호" /> <input type="password" id="pw2" placeholder="한 번 더" /></span><br />
+  <label><input type="radio" name="m" value="dpapi" /> Windows 보안 도우미 <small>— 묻지 않음. <code>host\setup.ps1</code> 설치 필요</small></label><br />
+  <label><input type="radio" name="m" value="none" /> 잠금 없음 <small>— 비밀키를 암호화하지 않고 저장(권장 안 함)</small></label><br />
+  <button id="apply">이 방식으로 바꾸기</button> <span id="mmsg" class="st"></span><br />
+  <button id="lockNow" title="브라우저를 껐다 켠 것과 같은 상태로 — 잠금 해제 창·첫 해독 속도를 시험할 때">지금 잠그기</button> <small>브라우저를 껐다 켠 것과 같은 상태가 된다(해독해 둔 키를 메모리에서 지움)</small>
+</fieldset>
+<small>사이트 이름·도메인을 적고 비밀키(base32) 또는 <code>otpauth://...</code> 전체를 붙여 넣은 뒤 저장. 도메인은 하위 도메인까지 포함한다(예: <code>example.com</code> → <code>www.example.com</code>). 비밀키는 암호화해서 이 브라우저에만 남는다.<br>등록한 사이트에서 처음 보는 입력칸이 나오면 화면 오른쪽 아래에서 <b>채울지 묻는다</b>. 문자·이메일로 받은 인증번호 칸이면 "이 칸은 안 함"을 누르면 다음부터 건드리지 않는다. 잘못 골랐으면 <b>기억한 칸 초기화</b>.</small>
+<table id="t">
+  <tr><th class="name">이름</th><th class="host">도메인</th><th>비밀키</th><th class="auto">자동 입력</th><th>상태</th><th></th></tr>
+</table>
+<p><button id="add">+ 사이트 추가</button> <button id="save">저장</button> <span id="msg" class="st"></span></p>
+<small>저장할 때 해당 도메인 접근 권한을 묻는다. 이미 열린 탭은 새로고침해야 적용된다.</small>
+<script type="module" src="options.js"></script>
+</html>

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8" />
+<title>OTP 자동 입력 — 보호 방식과 패스키, 쉽게</title>
+<style>
+  body { font: 16px/1.75 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; color: #1a1a1a; background: #f4f7fc; margin: 0; -webkit-font-smoothing: antialiased; }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { color: #1d4ed8; font-size: 30px; margin: 0 0 6px; }
+  h2 { color: #1d4ed8; font-size: 22px; margin: 48px 0 12px; padding-top: 16px; border-top: 2px solid #dbe5fb; }
+  h3 { font-size: 18px; margin: 26px 0 8px; }
+  .lead { color: #555; margin: 0 0 24px; }
+  .card { background: #fff; border-radius: 14px; padding: 20px 24px; box-shadow: 0 2px 10px #1d4ed812; margin: 16px 0; }
+  .tip { background: #eef4ff; border-left: 4px solid #2563eb; padding: 12px 16px; border-radius: 8px; margin: 14px 0; }
+  .warn { background: #fff6e6; border-left: 4px solid #e8a317; padding: 12px 16px; border-radius: 8px; margin: 14px 0; }
+  table { border-collapse: collapse; width: 100%; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 10px #1d4ed812; }
+  th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid #edf1f8; vertical-align: top; }
+  th { background: #e8efff; color: #1d4ed8; }
+  code { background: #eef2f8; padding: 1px 6px; border-radius: 5px; font-size: 14px; }
+  svg { display: block; margin: 8px auto; max-width: 100%; }
+  svg text { font-family: "Malgun Gothic", system-ui, sans-serif; }
+  dl dt { font-weight: 700; color: #1d4ed8; margin-top: 14px; }
+  dl dd { margin: 2px 0 0 0; }
+  .ok { color: #0a7a4b; font-weight: 700; } .no { color: #c33; font-weight: 700; }
+  ol li, ul li { margin: 4px 0; }
+</style>
+<main>
+<h1>🔑 보호 방식과 패스키, 쉽게</h1>
+<p class="lead">OTP 자동 입력 1.5.x 기준 · 2026-12-17 · 지금 상태 정리와 용어 설명</p>
+
+<!-- ───────────────────────── 1 ───────────────────────── -->
+<h2>1. 지금 상태 한눈에</h2>
+<p>OTP 번호를 만드는 <b>비밀키</b>는 아주 중요한 <b>도장</b>이라고 생각하면 됩니다. 이 도장을 그냥 책상 위에 두면 누구나 찍을 수 있으니, <b>상자에 넣고 잠가 둡니다</b>. 이번에 바뀐 건 <b>"상자를 무엇으로 잠글지"를 사용자가 고를 수 있게 된 것</b>입니다.</p>
+
+<svg viewBox="0 0 820 230" width="820">
+  <!-- 도장 -->
+  <rect x="20" y="80" width="110" height="70" rx="12" fill="#fff" stroke="#2563eb" stroke-width="2"/>
+  <text x="75" y="112" text-anchor="middle" font-size="26">🔖</text>
+  <text x="75" y="140" text-anchor="middle" font-size="13">비밀키(도장)</text>
+  <path d="M135 115 H190" stroke="#2563eb" stroke-width="3" marker-end="url(#a)"/>
+  <!-- 상자 -->
+  <rect x="195" y="70" width="130" height="90" rx="14" fill="#e8efff" stroke="#2563eb" stroke-width="2"/>
+  <text x="260" y="112" text-anchor="middle" font-size="28">📦</text>
+  <text x="260" y="145" text-anchor="middle" font-size="13">잠긴 상자</text>
+  <path d="M330 115 H380" stroke="#2563eb" stroke-width="3" marker-end="url(#a)"/>
+  <!-- 자물쇠 4개 -->
+  <g font-size="14">
+    <rect x="390" y="10" width="410" height="46" rx="10" fill="#fff" stroke="#2563eb"/>
+    <text x="405" y="39">🔐 패스키 — 브라우저 켤 때 PIN 1번 (구글 비밀번호 관리자)</text>
+    <rect x="390" y="64" width="410" height="46" rx="10" fill="#fff" stroke="#2563eb"/>
+    <text x="405" y="93">🔤 암호 — 브라우저 켤 때 암호 1번</text>
+    <rect x="390" y="118" width="410" height="46" rx="10" fill="#fff" stroke="#2563eb"/>
+    <text x="405" y="147">🛡 도우미(DPAPI) — 묻지 않음, 설치 필요 (지금 쓰는 것)</text>
+    <rect x="390" y="172" width="410" height="46" rx="10" fill="#fff" stroke="#c33" stroke-dasharray="5 4"/>
+    <text x="405" y="201" fill="#c33">🔓 잠금 없음 — 상자를 안 잠금 (권장 안 함)</text>
+  </g>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#2563eb"/></marker></defs>
+</svg>
+
+<table>
+  <tr><th>방식</th><th>따로 설치</th><th>브라우저 켤 때</th><th>상태</th></tr>
+  <tr><td>패스키</td><td>없음</td><td>구글 비밀번호 관리자 PIN 1번</td><td class="ok">크롬에서 동작 확인</td></tr>
+  <tr><td>암호</td><td>없음</td><td>암호 1번</td><td class="ok">ego에서 동작 확인</td></tr>
+  <tr><td>도우미(DPAPI)</td><td><code>host.exe</code> 설치</td><td>아무것도 안 함</td><td class="ok">지금 쓰는 방식</td></tr>
+  <tr><td>잠금 없음</td><td>없음</td><td>아무것도 안 함</td><td>있긴 함(혹시 몰라서)</td></tr>
+  <tr><td>Windows Hello</td><td>—</td><td>—</td><td class="no">이 PC·크롬에서는 안 됨(아래 4번)</td></tr>
+</table>
+
+<div class="tip"><b>공통:</b> 한 번 풀면 브라우저를 닫을 때까지는 다시 안 묻습니다. 풀린 도장은 <b>브라우저 메모리에만</b> 있고, 브라우저를 닫으면 사라집니다(다시 잠긴 상태로 돌아감).</div>
+
+<h3>하루 흐름 (패스키·암호 방식)</h3>
+<svg viewBox="0 0 820 120" width="820">
+  <g font-size="13" text-anchor="middle">
+    <rect x="10" y="30" width="140" height="60" rx="12" fill="#fff" stroke="#2563eb"/><text x="80" y="57">① 브라우저 켬</text><text x="80" y="76" fill="#666">상자 잠김</text>
+    <rect x="175" y="30" width="140" height="60" rx="12" fill="#fff" stroke="#2563eb"/><text x="245" y="57">② OTP 칸 뜸</text><text x="245" y="76" fill="#666">오른쪽 아래 "잠김"</text>
+    <rect x="340" y="30" width="140" height="60" rx="12" fill="#fff" stroke="#2563eb"/><text x="410" y="57">③ 잠금 해제 누름</text><text x="410" y="76" fill="#666">가운데 창</text>
+    <rect x="505" y="30" width="140" height="60" rx="12" fill="#e8efff" stroke="#2563eb"/><text x="575" y="57">④ PIN 또는 암호</text><text x="575" y="76" fill="#666">딱 1번</text>
+    <rect x="670" y="30" width="140" height="60" rx="12" fill="#2563eb"/><text x="740" y="57" fill="#fff">⑤ 자동 채움</text><text x="740" y="76" fill="#dbe5fb">닫을 때까지 계속</text>
+  </g>
+  <g stroke="#2563eb" stroke-width="2.5" marker-end="url(#a)"><path d="M152 60 H172"/><path d="M317 60 H337"/><path d="M482 60 H502"/><path d="M647 60 H667"/></g>
+</svg>
+
+<!-- ───────────────────────── 2 ───────────────────────── -->
+<h2>2. 어려운 용어 풀이</h2>
+<div class="card"><dl>
+  <dt>비밀키 (secret)</dt>
+  <dd>OTP 앱에 QR을 찍을 때 들어가는 그 값. 이것만 있으면 누구나 같은 6자리를 만들 수 있으니 <b>도장</b>처럼 지켜야 합니다.</dd>
+  <dt>암호화 / 해독</dt>
+  <dd>도장을 상자에 넣고 잠그는 것 / 상자를 열어 꺼내는 것.</dd>
+  <dt>열쇠 (암호화 키)</dt>
+  <dd>상자를 잠그고 여는 데 쓰는 32바이트짜리 숫자 덩어리. 방식마다 "열쇠를 어디서 얻느냐"가 다릅니다.</dd>
+  <dt>AES-GCM</dt>
+  <dd>상자 자체. 은행·메신저도 쓰는 표준 잠금 방식이고, 누가 상자를 몰래 건드리면 열 때 바로 티가 납니다.</dd>
+  <dt>PBKDF2</dt>
+  <dd>암호를 열쇠로 바꾸는 <b>맷돌</b>. 일부러 60만 번 갈아서, 도둑이 암호를 하나씩 넣어 보는 데 시간이 엄청 걸리게 만듭니다.</dd>
+  <dt>DPAPI</dt>
+  <dd>Windows에 원래 들어 있는 금고 기능. "이 PC의 이 Windows 계정"만 열 수 있습니다. 확장은 직접 못 써서 <code>host.exe</code>(도우미)가 대신 열어 줍니다.</dd>
+  <dt>패스키 (passkey)</dt>
+  <dd>비밀번호 대신 쓰는 <b>디지털 출입증</b>. 지문·얼굴·PIN으로 "나 맞다"를 확인하면 사이트가 들여보내 줍니다. 출입증 자체는 보관함(아래 인증기)에 들어 있고 밖으로 안 나옵니다.</dd>
+  <dt>인증기 (authenticator) = 패스키 보관함</dt>
+  <dd>패스키를 보관하고 확인해 주는 곳. 예: <b>Windows Hello</b>(이 PC 안), <b>구글 비밀번호 관리자</b>(구글 계정), <b>휴대폰</b>, <b>보안 키</b>(USB 열쇠).</dd>
+  <dt>WebAuthn</dt>
+  <dd>웹페이지가 브라우저에게 "패스키로 확인해 줘"라고 부탁하는 <b>표준 통로</b>. 우리 확장도 이걸로 부탁합니다.</dd>
+  <dt>PRF</dt>
+  <dd>패스키의 <b>추가 기능</b>. 확인에 성공하면 매번 <b>똑같은 비밀 숫자</b>를 돌려줍니다. 이 숫자를 상자 열쇠로 씁니다. 그래서 우리는 "패스키 + PRF"가 둘 다 되는 보관함이 필요합니다.</dd>
+  <dt>RP ID (사이트 주소 이름표)</dt>
+  <dd>패스키에 붙는 "어느 사이트용인지" 이름표. 보통 <code>naver.com</code> 같은 웹 주소입니다. 우리 확장은 <code>chrome-extension://plempi…</code>라는 <b>확장 전용 주소</b>를 씁니다 — 4번의 핵심.</dd>
+  <dt>TPM (보안칩)</dt>
+  <dd>PC 메인보드에 붙은 작은 금고 칩. Windows Hello의 패스키가 여기 보관됩니다.</dd>
+  <dt>storage.session</dt>
+  <dd>브라우저 메모리의 임시 서랍. 풀린 도장을 여기 두고, 브라우저를 닫으면 서랍째 사라집니다.</dd>
+</dl></div>
+
+<!-- ───────────────────────── 3 ───────────────────────── -->
+<h2>3. Windows Hello와 구글 비밀번호 관리자</h2>
+<p>둘 다 <b>패스키 보관함</b>입니다. 사용자 눈에는 비슷하지만, <b>보관 장소</b>가 다릅니다.</p>
+
+<svg viewBox="0 0 820 260" width="820">
+  <!-- Windows Hello -->
+  <rect x="10" y="10" width="390" height="240" rx="16" fill="#fff" stroke="#2563eb" stroke-width="2"/>
+  <text x="205" y="42" text-anchor="middle" font-size="18" font-weight="700" fill="#1d4ed8">Windows Hello</text>
+  <rect x="60" y="70" width="290" height="140" rx="10" fill="#f4f7fc" stroke="#94a3b8"/>
+  <text x="205" y="95" text-anchor="middle" font-size="14">💻 이 PC</text>
+  <rect x="150" y="115" width="110" height="70" rx="8" fill="#e8efff" stroke="#2563eb"/>
+  <text x="205" y="145" text-anchor="middle" font-size="22">🔒</text>
+  <text x="205" y="172" text-anchor="middle" font-size="12">TPM 보안칩</text>
+  <text x="205" y="235" text-anchor="middle" font-size="13" fill="#555">지문·얼굴·Windows PIN · 이 PC 밖으로 안 나감</text>
+  <!-- GPM -->
+  <rect x="420" y="10" width="390" height="240" rx="16" fill="#fff" stroke="#2563eb" stroke-width="2"/>
+  <text x="615" y="42" text-anchor="middle" font-size="18" font-weight="700" fill="#1d4ed8">구글 비밀번호 관리자</text>
+  <ellipse cx="615" cy="105" rx="110" ry="38" fill="#e8efff" stroke="#2563eb"/>
+  <text x="615" y="100" text-anchor="middle" font-size="22">☁️</text>
+  <text x="615" y="122" text-anchor="middle" font-size="12">구글 계정(암호화 보관)</text>
+  <text x="510" y="195" text-anchor="middle" font-size="24">💻</text><text x="615" y="195" text-anchor="middle" font-size="24">📱</text><text x="720" y="195" text-anchor="middle" font-size="24">💻</text>
+  <g stroke="#2563eb" stroke-dasharray="4 3"><path d="M560 140 L515 172"/><path d="M615 145 V172"/><path d="M670 140 L715 172"/></g>
+  <text x="615" y="235" text-anchor="middle" font-size="13" fill="#555">구글 비밀번호 관리자 PIN · 내 기기끼리 동기화</text>
+</svg>
+
+<table>
+  <tr><th></th><th>Windows Hello</th><th>구글 비밀번호 관리자 (GPM)</th></tr>
+  <tr><td>어디에</td><td>이 PC의 보안칩(TPM)</td><td>구글 계정(종단간 암호화)</td></tr>
+  <tr><td>확인 방법</td><td>지문·얼굴·Windows PIN</td><td>GPM PIN(6자리) — 기기에 따라 지문도</td></tr>
+  <tr><td>다른 기기</td><td>못 씀(이 PC 전용)</td><td>같은 구글 계정 크롬이면 씀</td></tr>
+  <tr><td>누가 만듦</td><td>Microsoft(Windows 기능)</td><td>Google(크롬 기능)</td></tr>
+  <tr><td>지우면</td><td colspan="2">어느 쪽이든 그 패스키를 지우면 상자를 못 엶 → 비밀키를 다시 넣어야 함</td></tr>
+</table>
+<div class="tip">사용자 입장에서는 <b>"브라우저 켤 때 PIN 한 번"</b>으로 똑같습니다. 차이는 PIN이 Windows PIN이냐, 구글 PIN이냐 정도.</div>
+
+<!-- ───────────────────────── 4 ───────────────────────── -->
+<h2>4. 왜 크롬에서는 구글 비밀번호 관리자로 정해졌나</h2>
+<p>패스키를 만들 때 <b>저장 위치는 확장이 정하는 게 아니라 크롬과 Windows가 정합니다</b>. 확장은 "이런 패스키 만들어 줘"라고 부탁만 할 수 있어요(희망 사항 <code>hints</code>는 줄 수 있지만 강제가 아님).</p>
+
+<svg viewBox="0 0 820 330" width="820">
+  <g font-size="14" text-anchor="middle">
+    <rect x="300" y="10" width="220" height="56" rx="12" fill="#2563eb"/><text x="410" y="36" fill="#fff" font-weight="700">우리 확장</text><text x="410" y="55" fill="#dbe5fb" font-size="12">"패스키 만들어 줘"</text>
+    <rect x="300" y="100" width="220" height="56" rx="12" fill="#fff" stroke="#2563eb" stroke-width="2"/><text x="410" y="126" font-weight="700">크롬</text><text x="410" y="145" fill="#666" font-size="12">어디에 저장할까?</text>
+    <!-- 왼쪽: GPM -->
+    <rect x="20" y="200" width="250" height="110" rx="12" fill="#e9f8f0" stroke="#0a7a4b" stroke-width="2"/>
+    <text x="145" y="230" font-weight="700" fill="#0a7a4b">구글 비밀번호 관리자 ✔</text>
+    <text x="145" y="255" font-size="12">크롬 자체 보관함이라</text>
+    <text x="145" y="273" font-size="12">확장 주소도 받아 줌</text>
+    <text x="145" y="295" font-size="12" fill="#0a7a4b">→ 지금 쓰는 것</text>
+    <!-- 오른쪽: Windows -->
+    <rect x="550" y="200" width="250" height="110" rx="12" fill="#fff1f1" stroke="#c33" stroke-width="2"/>
+    <text x="675" y="228" font-weight="700" fill="#c33">"Windows 보안" 창</text>
+    <text x="675" y="252" font-size="12">휴대폰 ✔ · 보안 키 ✔</text>
+    <text x="675" y="272" font-size="12" fill="#c33">이 기기(Windows Hello) ✘ 없음</text>
+    <text x="675" y="294" font-size="12">확장 주소라서 거절(추정)</text>
+  </g>
+  <g stroke="#2563eb" stroke-width="2.5" fill="none" marker-end="url(#a)">
+    <path d="M410 68 V97"/><path d="M360 158 L190 197"/><path d="M460 158 L630 197"/>
+  </g>
+  <text x="250" y="180" font-size="12" fill="#555">기본 화면</text>
+  <text x="540" y="180" font-size="12" fill="#555">"다른 방법으로 저장"</text>
+</svg>
+
+<h3>시험 결과 (2026-12-17, Chrome 156 · Windows 11)</h3>
+<table>
+  <tr><th>시험</th><th>요청</th><th>뜬 창 / 선택지</th></tr>
+  <tr><td>A·B·D</td><td>"이 기기로" (+열쇠 기능 유무)</td><td>크롬 창: 구글 비밀번호 관리자만</td></tr>
+  <tr><td>C</td><td>위치 지정 없음 → "다른 방법으로 저장"</td><td>휴대폰·태블릿·보안 키만</td></tr>
+  <tr><td>E</td><td>위치 지정 없음 + 열쇠 기능</td><td>Windows 보안 창: 휴대폰·보안 키만 — <span class="no">Windows Hello 없음</span></td></tr>
+</table>
+
+<h3>그래서 이유는</h3>
+<ol>
+  <li><b>크롬은 기본적으로 자기 보관함(GPM)을 먼저 권합니다.</b> 크롬에 구글 계정으로 로그인해 두면 패스키를 GPM에 저장하도록 되어 있어요.</li>
+  <li><b>Windows Hello로 넘겨도 Windows가 "이 기기"를 안 보여 줍니다.</b> 열쇠 기능(PRF)을 뺀 시험(A~C)에서도 똑같았으니 PRF 탓은 아닙니다.</li>
+  <li>남는 차이는 <b>주소</b>입니다. 웹사이트는 <code>https://naver.com</code> 같은 주소인데, 확장은 <code>chrome-extension://plempi…</code>입니다. Windows Hello는 <b>웹 주소용 패스키만 저장해 주는 것</b>으로 보입니다. <span class="no">(추정 — 공식 문서로는 확인 못 함)</span></li>
+</ol>
+<div class="warn"><b>Windows Hello를 꼭 쓰려면?</b> 확장이 권한을 받은 <b>웹사이트 주소를 빌려</b> 패스키를 만드는 방법(크롬 122부터 가능)이 있습니다. 다만 공개 버전에서는 사람마다 등록한 사이트가 달라서 구조가 꼬이므로 <b>지금은 안 하기로</b> 했습니다. 윈도우·크롬이 업데이트되면 <code>dev/passkey-test.html</code>로 다시 시험해 볼 수 있습니다.</div>
+
+<!-- ───────────────────────── 5 ───────────────────────── -->
+<h2>5. 개발 메모</h2>
+<div class="card">
+<ul>
+  <li><b>열쇠 만들기는 페이지에서</b>: 백그라운드(<code>bg.js</code>, Service Worker)는 <code>navigator.credentials</code>를 못 씁니다. 그래서 설정 화면·잠금 해제 창(<code>lock.js</code>)에서 열쇠를 만들어 <code>bg.js</code>로 넘기고, <code>bg.js</code>가 AES-GCM으로 잠그고 엽니다.</li>
+  <li><b>열쇠가 맞는지 확인</b>: 방식을 바꿀 때 <code>"ok"</code>를 같이 잠가 두고(<code>lock.check</code>), 풀 때 이걸 열어 봅니다. 틀린 암호면 여기서 걸립니다.</li>
+  <li><b>방식 바꾸기는 한 번에 저장</b>: 지금 방식으로 풀고 → 새 방식으로 잠그고 → 한 번에 저장. 중간에 실패해도 원래 값이 남습니다.</li>
+  <li><b>페이지(사이트)에는 6자리만</b>: 비밀키·열쇠는 확장 안에서만 돌고, 사이트 페이지에는 계산된 번호만 넘깁니다. 암호 입력도 사이트 페이지가 아니라 <b>확장 창</b>에서 받습니다(사이트 스크립트가 엿볼 수 없게).</li>
+  <li><b>시험 페이지</b>: <code>dev/passkey-test.html</code> — 화면에 링크 없음. 주소창에 <code>chrome-extension://&lt;확장 ID&gt;/dev/passkey-test.html</code>.</li>
+</ul>
+</div>
+</main>
+</html>

@@ -1,0 +1,3 @@
+host/*.exe
+host/com.eesk.otp_autofill.json
+.claude/settings.local.json

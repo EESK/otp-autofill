@@ -1,0 +1,28 @@
+<!doctype html>
+<!--
+  개발용 시험 페이지 — 화면 어디에도 링크하지 않는다.
+  여는 법: 크롬 주소창에 chrome-extension://<확장 ID>/dev/passkey-test.html
+           (확장 ID는 chrome://extensions 에서 확인)
+  용도: 패스키를 만들 때 옵션별로 저장 위치(Windows Hello / Google 비밀번호 관리자 / 휴대폰 / 보안 키)가
+        어떻게 나오는지, 만든 패스키로 열쇠(PRF)를 받을 수 있는지 본다.
+  2026-12-17 결과(Chrome 156, Windows 11 26300):
+    - A·B·D(크롬 창): Google 비밀번호 관리자만. C의 "다른 방법으로 저장" → 휴대폰·보안 키만
+    - E(Windows 보안 창): 휴대폰·보안 키만 — "이 기기(Windows Hello)" 없음
+    → 확장 주소(chrome-extension://)용 패스키는 Windows Hello에 저장 안 됨(추정: 웹 도메인이 아니라서)
+  윈도우·크롬이 업데이트되면 다시 눌러 볼 것. 만든 패스키 이름은 otp-autofill-test — 시험 뒤 지워도 됨.
+-->
+<html lang="ko">
+<meta charset="utf-8" />
+<title>패스키 시험(개발용)</title>
+<style>
+  body { font: 15px/1.6 "Malgun Gothic", system-ui, sans-serif; margin: 28px; max-width: 760px; }
+  button { font: inherit; padding: 8px 14px; margin: 4px 0; border-radius: 8px; border: 1px solid #2563eb; background: #2563eb; color: #fff; cursor: pointer; width: 100%; text-align: left; }
+  pre { background: #f5f5f5; padding: 12px; border-radius: 8px; white-space: pre-wrap; }
+  small { color: #666; }
+</style>
+<h2>패스키 시험(개발용) — Windows Hello가 선택지에 나오는지</h2>
+<small>버튼을 하나씩 누르고, <b>뜨는 창에 어떤 저장 위치가 나오는지</b> 본다. 만든 패스키 이름은 <code>otp-autofill-test</code>. 실제 보호 방식은 바뀌지 않는다.</small>
+<div id="btns"></div>
+<pre id="out">결과가 여기에 쌓인다.</pre>
+<script type="module" src="passkey-test.js"></script>
+</html>
