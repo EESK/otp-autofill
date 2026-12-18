@@ -47,7 +47,7 @@
   td.st.ok { color: #047857; font-weight: 700; font-variant-numeric: tabular-nums; } .ok { color: #047857; } .bad { color: #c33; }
   /* 남은 시간 원: --p 1 → 0으로 줄며 한 바퀴 */
   @property --p { syntax: "<number>"; inherits: false; initial-value: 1; }
-  .ring { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 7px; vertical-align: -2px;
+  .ring { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-left: 8px; vertical-align: -2px;
           background: conic-gradient(#2563eb calc(var(--p) * 1turn), #dbe4f3 0); animation: drain 30s linear infinite; }
   @keyframes drain { from { --p: 1; } to { --p: 0; } }
   .foot { color: #888; font-size: 12.5px; margin: 14px 0 0; }

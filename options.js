@@ -113,7 +113,7 @@ async function status() {
     if (el.dataset.c === c) continue; // 번호가 그대로면 다시 그리지 않는다(원이 끊기지 않게)
     // 원: 번호가 바뀔 때까지 남은 시간만큼 줄어든다. 지난 시간만큼 애니메이션을 앞당겨 시작
     const p = Number(tr.dataset.period);
-    el.innerHTML = `<i class="ring" style="animation-duration:${p}s;animation-delay:-${(Date.now() / 1000) % p}s"></i>현재 ${c}`;
+    el.innerHTML = `${c}<i class="ring" style="animation-duration:${p}s;animation-delay:-${(Date.now() / 1000) % p}s"></i>`;
     el.className = "st ok";
     el.dataset.c = c;
   }
