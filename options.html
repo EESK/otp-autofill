@@ -3,34 +3,80 @@
 <meta charset="utf-8" />
 <title>OTP 자동 입력 — 설정</title>
 <style>
-  body { font: 13px system-ui, sans-serif; margin: 12px; min-width: 760px; }
+  body { margin: 0; background: #f1f5fb; color: #111; min-width: 820px;
+         font: 14px/1.6 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 1040px; margin: 0 auto; padding: 28px 24px 40px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  header .icon { width: 44px; height: 44px; border-radius: 12px; background: #2563eb; color: #fff; display: grid; place-items: center; font-size: 22px; }
+  header h1 { font-size: 20px; margin: 0; } header p { margin: 0; color: #666; font-size: 13px; }
+  .card { background: #fff; border-radius: 16px; box-shadow: 0 6px 24px #1d4ed814, 0 1px 3px #0001; padding: 22px 24px; margin-bottom: 18px; }
+  .card.first { box-shadow: 0 0 0 2px #2563eb, 0 6px 24px #1d4ed826; }
+  h2 { font-size: 16px; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+  .badge { font-size: 12px; font-weight: 700; color: #1d4ed8; background: #e8efff; border-radius: 99px; padding: 2px 10px; }
+  .hint { color: #666; font-size: 13px; margin: 0 0 14px; }
+  #first { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: #eef4ff; color: #1d4ed8; }
+  code { background: #f1f5f9; border-radius: 4px; padding: 0 4px; font: 12px Consolas, monospace; }
+
+  /* 보호 방식: 고르는 타일 */
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .modes label { position: relative; display: block; padding: 12px 14px 12px 40px; border: 1.5px solid #e2e8f0; border-radius: 12px; cursor: pointer; transition: .15s; }
+  .modes label:hover { border-color: #93b0f0; }
+  .modes label:has(input:checked) { border-color: #2563eb; background: #f5f8ff; box-shadow: 0 0 0 3px #2563eb22; }
+  .modes label:has(input:disabled) { opacity: .5; cursor: not-allowed; }
+  .modes input { position: absolute; left: 14px; top: 15px; accent-color: #2563eb; }
+  .modes b { display: block; font-size: 15px; } .modes small { color: #666; font-size: 12.5px; }
+  #pwnew { display: flex; gap: 8px; margin-top: 10px; } #pwnew[hidden] { display: none; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+  input:not([type=checkbox]):not([type=radio]) { font: inherit; width: 100%; box-sizing: border-box; padding: 7px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; outline: none; background: #fff; }
+  input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px #2563eb33; }
+  button { font: inherit; font-weight: 700; padding: 8px 16px; border: 0; border-radius: 9px; background: #2563eb; color: #fff; cursor: pointer; }
+  button:hover { background: #1d4ed8; } button:disabled { background: #93b0f0; cursor: default; }
+  button.ghost { background: #fff; color: #1d4ed8; border: 1.5px solid #c7d6f7; } button.ghost:hover { background: #f5f8ff; }
+
+  /* 사이트 표 */
   table { border-collapse: collapse; width: 100%; }
-  td, th { padding: 4px; text-align: left; }
-  td input:not([type=checkbox]) { width: 100%; box-sizing: border-box; font: inherit; }
-  .name { width: 15%; } .host { width: 22%; } .auto { white-space: nowrap; } .auto button { font-size: 11px; }
-  .st { font-size: 12px; color: #555; white-space: nowrap; }
-  .ok { color: #0a7; } .bad { color: #c33; }
-  small { color: #666; }
-  fieldset { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
-  fieldset.first { border: 2px solid #2563eb; background: #eef4ff; }
-  #first { margin: 0 0 6px; color: #1d4ed8; }
+  th { font-size: 12px; font-weight: 700; color: #64748b; text-align: left; padding: 0 6px 8px; border-bottom: 1px solid #e2e8f0; }
+  td { padding: 8px 6px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+  .name { width: 13%; } .host { width: 19%; }
+  .auto { white-space: nowrap; } .auto label { margin-right: 6px; } .auto input { accent-color: #2563eb; }
+  .auto button { font-size: 12px; font-weight: 400; padding: 3px 8px; background: #fff; color: #1d4ed8; border: 1px solid #c7d6f7; }
+  .auto button:disabled { color: #94a3b8; border-color: #e2e8f0; background: #fff; }
+  .del { background: none; color: #94a3b8; padding: 4px 8px; font-weight: 400; } .del:hover { background: #fee2e2; color: #c33; }
+  .st { font-size: 13px; color: #555; white-space: nowrap; }
+  td.st.ok { color: #047857; font-weight: 700; font-variant-numeric: tabular-nums; } .ok { color: #047857; } .bad { color: #c33; }
+  .foot { color: #888; font-size: 12.5px; margin: 14px 0 0; }
 </style>
-<h3>OTP 자동 입력</h3>
-<fieldset id="mode"><legend>비밀키 보호 방식 — 지금: <b id="cur"></b></legend>
+<main>
+<header><div class="icon">🔑</div><div><h1>OTP 자동 입력</h1><p>등록한 사이트의 OTP 칸에 6자리를 채웁니다. 제출 버튼은 누르지 않습니다.</p></div></header>
+
+<section class="card" id="mode">
+  <h2>비밀키 보호 방식 <span class="badge">지금: <span id="cur"></span></span></h2>
+  <p class="hint">비밀키를 이 PC에 어떻게 잠가 둘지 고릅니다.</p>
   <p id="first" hidden>👋 처음이면 <b>비밀키를 어떻게 지킬지</b> 먼저 고르고 "이 방식으로 바꾸기"를 누르세요. 설치 없이 쓰려면 <b>패스키</b>나 <b>암호</b>.</p>
-  <label><input type="radio" name="m" value="hello" /> 패스키 <small>— 브라우저 켤 때 지문·얼굴·PIN 1번. 크롬에서는 Google 비밀번호 관리자에 저장된다(이 PC의 Windows Hello는 확장 주소용 패스키를 지원하지 않음)</small></label><br />
-  <label><input type="radio" name="m" value="password" /> 암호 <small>— 브라우저 켤 때 암호 1번</small></label>
-  <span id="pwnew" hidden><input type="password" id="pw1" placeholder="새 암호" /> <input type="password" id="pw2" placeholder="한 번 더" /></span><br />
-  <label><input type="radio" name="m" value="dpapi" /> Windows 보안 도우미 <small>— 묻지 않음. <code>host\setup.ps1</code> 설치 필요</small></label><br />
-  <label><input type="radio" name="m" value="none" /> 잠금 없음 <small>— 비밀키를 암호화하지 않고 저장(권장 안 함)</small></label><br />
-  <button id="apply">이 방식으로 바꾸기</button> <span id="mmsg" class="st"></span><br />
-  <button id="lockNow" title="브라우저를 껐다 켠 것과 같은 상태로 — 잠금 해제 창·첫 해독 속도를 시험할 때">지금 잠그기</button> <small>브라우저를 껐다 켠 것과 같은 상태가 된다(해독해 둔 키를 메모리에서 지움)</small>
-</fieldset>
-<small>사이트 이름·도메인을 적고 비밀키(base32) 또는 <code>otpauth://...</code> 전체를 붙여 넣은 뒤 저장. 도메인은 하위 도메인까지 포함한다(예: <code>example.com</code> → <code>www.example.com</code>). 비밀키는 암호화해서 이 브라우저에만 남는다.<br>등록한 사이트에서 처음 보는 입력칸이 나오면 화면 오른쪽 아래에서 <b>채울지 묻는다</b>. 문자·이메일로 받은 인증번호 칸이면 "이 칸은 안 함"을 누르면 다음부터 건드리지 않는다. 잘못 골랐으면 <b>기억한 칸 초기화</b>.</small>
-<table id="t">
-  <tr><th class="name">이름</th><th class="host">도메인</th><th>비밀키</th><th class="auto">자동 입력</th><th>상태</th><th></th></tr>
-</table>
-<p><button id="add">+ 사이트 추가</button> <button id="save">저장</button> <span id="msg" class="st"></span></p>
-<small>저장할 때 해당 도메인 접근 권한을 묻는다. 이미 열린 탭은 새로고침해야 적용된다.</small>
+  <div class="modes">
+    <label><input type="radio" name="m" value="hello" /><b>패스키</b><small>브라우저 켤 때 PIN 1번. 크롬에서는 Google 비밀번호 관리자에 저장(Windows Hello는 확장용 패스키를 지원하지 않음)</small></label>
+    <label><input type="radio" name="m" value="password" /><b>암호</b><small>브라우저 켤 때 암호 1번</small></label>
+    <label><input type="radio" name="m" value="dpapi" /><b>Windows 보안 도우미</b><small>묻지 않음. <code>host\setup.ps1</code> 설치 필요</small></label>
+    <label><input type="radio" name="m" value="none" /><b>잠금 없음</b><small>비밀키를 암호화하지 않고 저장(권장 안 함)</small></label>
+  </div>
+  <div id="pwnew" hidden><input type="password" id="pw1" placeholder="새 암호(4자 이상)" /><input type="password" id="pw2" placeholder="한 번 더" /></div>
+  <div class="row">
+    <button id="apply">이 방식으로 바꾸기</button>
+    <button id="lockNow" class="ghost" title="해독해 둔 키를 메모리에서 지움 — 잠금 해제 창·첫 해독 속도를 시험할 때">지금 잠그기</button>
+    <span id="mmsg" class="st"></span>
+  </div>
+</section>
+
+<section class="card">
+  <h2>사이트</h2>
+  <p class="hint">이름·도메인을 적고 비밀키(base32) 또는 <code>otpauth://...</code> 전체를 붙여 넣은 뒤 저장. 도메인은 하위 도메인까지 포함(<code>example.com</code> → <code>www.example.com</code>). 처음 보는 입력칸은 화면 오른쪽 아래에서 <b>채울지 묻고</b>, 고른 결과를 칸마다 기억합니다.</p>
+  <table id="t">
+    <tr><th class="name">이름</th><th class="host">도메인</th><th>비밀키</th><th class="auto">자동 입력</th><th>상태</th><th></th></tr>
+  </table>
+  <div class="row"><button id="add" class="ghost">+ 사이트 추가</button> <button id="save">저장</button> <span id="msg" class="st"></span></div>
+  <p class="foot">저장할 때 해당 도메인 접근 권한을 묻습니다. 이미 열린 탭은 새로고침해야 적용됩니다. 문자·이메일 인증번호 칸을 잘못 골랐으면 <b>기억한 칸 초기화</b>.</p>
+</section>
+</main>
 <script type="module" src="options.js"></script>
 </html>

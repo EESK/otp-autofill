@@ -61,7 +61,7 @@ $("apply").onclick = async () => {
 const t = document.getElementById("t");
 const msg = document.getElementById("msg");
 const { sites = [] } = await chrome.storage.local.get("sites");
-const SAVED = "저장됨(암호화) — 바꾸려면 새로 붙여 넣기";
+const SAVED = "저장됨 · 바꿀 때만 붙여 넣기";
 
 // 한 줄 = 사이트 하나. data-from = 저장된 원래 도메인(도메인을 고쳐도 키를 이어받는다)
 function addRow(s = {}) {
