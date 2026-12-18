@@ -69,7 +69,7 @@ function addRow(s = {}) {
   tr.dataset.from = s.host || "";
   tr.dataset.period = s.period || 30;
   tr.innerHTML = `<td><input class="n"></td><td><input class="h" placeholder="example.com"></td>
-    <td><input class="k" type="password"></td><td class="auto"><label><input class="on" type="checkbox"> 켜기</label> <button class="reset" hidden></button></td><td class="st"></td><td><button class="del" title="삭제">✕</button></td>`;
+    <td><input class="k" type="password"></td><td class="auto"><label><input class="on" type="checkbox"> 켜기</label><button class="reset" hidden></button></td><td class="st"></td><td><button class="del" title="삭제">✕</button></td>`;
   tr.querySelector(".n").value = s.name || "";
   tr.querySelector(".h").value = s.host || "";
   tr.querySelector(".on").checked = s.enabled !== false;
