@@ -77,12 +77,10 @@ function addRow(s = {}) {
   const n = Object.keys(s.fields || {}).length;
   const rb = tr.querySelector(".reset");
   rb.hidden = !s.host; // 새 줄에는 없음
-  rb.textContent = n ? `기억한 칸 ${n}개 초기화` : "기억한 칸 없음";
+  rb.textContent = "초기화";
   rb.disabled = !n;
-  if (n) {
-    rb.title = "칸마다 '채우기/이 칸은 안 함'으로 고른 결과를 지우고, 다음에 다시 묻는다";
-    rb.onclick = () => { tr.dataset.reset = "1"; rb.textContent = "초기화 예정(저장 필요)"; rb.disabled = true; msg.textContent = "저장을 눌러야 반영된다."; };
-  }
+  rb.title = n ? `이 사이트에서 '채우기/이 칸은 안 함'으로 고른 칸 ${n}개를 지우고, 다음에 다시 묻는다` : "기억한 칸 없음";
+  if (n) rb.onclick = () => { tr.dataset.reset = "1"; rb.textContent = "초기화 예정"; rb.disabled = true; msg.textContent = "저장을 눌러야 반영된다."; };
   tr.querySelector(".k").placeholder = s.enc ? SAVED : "비밀키 붙여 넣기";
   tr.querySelector(".del").onclick = () => {
     if (s.host && !confirm(`${s.name || s.host} 을(를) 지울까? 저장을 눌러야 반영된다.`)) return;
