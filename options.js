@@ -67,6 +67,7 @@ const SAVED = "저장됨 · 바꿀 때만 붙여 넣기";
 function addRow(s = {}) {
   const tr = t.insertRow();
   tr.dataset.from = s.host || "";
+  tr.dataset.period = s.period || 30;
   tr.innerHTML = `<td><input class="n"></td><td><input class="h" placeholder="example.com"></td>
     <td><input class="k" type="password"></td><td class="auto"><label><input class="on" type="checkbox"> 켜기</label> <button class="reset" hidden></button></td><td class="st"></td><td><button class="del" title="삭제">✕</button></td>`;
   tr.querySelector(".n").value = s.name || "";
@@ -103,17 +104,24 @@ async function status() {
     const el = tr.querySelector(".st");
     const host = tr.dataset.from;
     const c = r?.codes?.[host];
-    if (!host) { el.textContent = ""; continue; }
-    if (r?.error) { el.textContent = "오류: " + r.error; el.className = "st bad"; continue; }
-    if (!(await chrome.permissions.contains({ origins: [patternFor(host)] }))) { el.textContent = "권한 없음 — 저장 누르기"; el.className = "st bad"; continue; }
-    if (!c) { el.textContent = "키 없음"; el.className = "st"; continue; }
-    const ok = /^\d+$/.test(c);
-    el.textContent = ok ? "현재 " + c : c;
-    el.className = ok ? "st ok" : "st bad";
+    const show = (text, cls) => { el.textContent = text; el.className = cls; delete el.dataset.c; };
+    if (!host) { show("", "st"); continue; }
+    if (r?.error) { show("오류: " + r.error, "st bad"); continue; }
+    if (!(await chrome.permissions.contains({ origins: [patternFor(host)] }))) { show("권한 없음 — 저장 누르기", "st bad"); continue; }
+    if (!c) { show("키 없음", "st"); continue; }
+    if (!/^\d+$/.test(c)) { show(c, "st bad"); continue; }
+    if (el.dataset.c === c) continue; // 번호가 그대로면 다시 그리지 않는다(원이 끊기지 않게)
+    // 원: 번호가 바뀔 때까지 남은 시간만큼 줄어든다. 지난 시간만큼 애니메이션을 앞당겨 시작
+    const p = Number(tr.dataset.period);
+    el.innerHTML = `<i class="ring" style="animation-duration:${p}s;animation-delay:-${(Date.now() / 1000) % p}s"></i>현재 ${c}`;
+    el.className = "st ok";
+    el.dataset.c = c;
   }
 }
 status();
-setInterval(status, 5000);
+// 번호가 바뀌면 1초 안에 반영(bg는 캐시라 가벼움). 도우미 첫 해독처럼 오래 걸리면 겹쳐 부르지 않는다
+let busy = false;
+setInterval(async () => { if (busy) return; busy = true; try { await status(); } finally { busy = false; } }, 1000);
 
 document.getElementById("save").onclick = async () => {
   // 입력 검사(동기) → 권한 요청은 클릭 직후 바로 해야 창이 뜬다
