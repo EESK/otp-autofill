@@ -28,6 +28,19 @@ async function unlock(btn, label, make) {
   }
 }
 
+// 암호는 저장하지 않아 되찾을 수 없다. 비밀키를 지우고 설정에서 다시 넣게 한다
+const f = $("forgot");
+f.hidden = false;
+if (lock.mode === "hello") f.textContent = "패스키를 쓸 수 없어요";
+f.onclick = async () => {
+  if (!confirm("저장된 비밀키를 모두 지우고 처음부터 다시 설정할까요?\n\n지운 비밀키는 되돌릴 수 없습니다. 사이트마다 비밀키를 다시 넣어야 하고, 따로 보관해 두지 않았다면 그 사이트에서 OTP를 다시 등록해야 할 수 있습니다.\n\n사이트 이름과 도메인은 남습니다.")) return;
+  const r = await chrome.runtime.sendMessage({ type: "reset" }).catch((e) => ({ error: e.message }));
+  if (r?.error) { $("msg").textContent = "초기화 실패: " + r.error; return; }
+  if (back) return location.replace(back);
+  await chrome.runtime.openOptionsPage();
+  window.close();
+};
+
 if (lock.mode === "password") {
   $("sub").textContent = "설정한 암호를 넣어 주세요.";
   $("pw").hidden = false;

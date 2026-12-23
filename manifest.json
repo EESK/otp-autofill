@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "OTP 자동 입력",
-  "version": "1.6.6",
+  "version": "1.8.0",
   "description": "등록한 사이트에서 OTP 입력칸이 뜨면 번호를 바로 채운다. 제출은 하지 않는다.",
   "permissions": [
     "storage",
     "nativeMessaging",
-    "scripting"
+    "scripting",
+    "activeTab"
   ],
   "optional_host_permissions": [
     "https://*/*"
@@ -20,7 +21,8 @@
     "open_in_tab": true
   },
   "action": {
-    "default_title": "OTP 자동 입력 — 사이트·비밀키 설정",
+    "default_title": "OTP 자동 입력 — QR 스캔·설정",
+    "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/16.png",
       "32": "icons/32.png"

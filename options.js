@@ -1,6 +1,7 @@
-import { parseSecret } from "./totp.js";
-import { normHost, patternFor } from "./sites.js";
-import { pwNew, helloNew, why } from "./lock.js";
+import { parseSecret, parseBackupText } from "./totp.js";
+import { normHost, hostMatches, patternFor } from "./sites.js";
+import { readQr } from "./qr.js";
+import { pwKey, pwNew, helloKey, helloNew, why } from "./lock.js";
 
 // 잠겨 있으면(암호·Hello 방식, 브라우저 새로 켬) 해제 화면을 거쳐 온다
 const state = await chrome.runtime.sendMessage({ type: "state" });
@@ -11,8 +12,8 @@ else document.documentElement.hidden = false;
 const NAMES = { hello: "패스키", password: "암호", dpapi: "Windows 보안 도우미", none: "잠금 없음" };
 const $ = (id) => document.getElementById(id);
 const radios = [...document.querySelectorAll("input[name=m]")];
-// 처음 설치(고른 적 없고 저장된 사이트도 없음)면 보호 방식부터 고르게 하고, 고르기 전엔 사이트 저장을 막는다
-const first = !state.chosen && !(await chrome.storage.local.get("sites")).sites?.length;
+// 처음 설치·초기화 직후(고른 적 없고 저장된 비밀키도 없음)면 보호 방식부터 고르게 하고, 고르기 전엔 사이트 저장을 막는다
+const first = !state.chosen && !(await chrome.storage.local.get("sites")).sites?.some((s) => s.enc);
 $("cur").textContent = first ? "아직 안 고름" : NAMES[state.lock.mode];
 $("mode").classList.toggle("first", first);
 $("first").hidden = !first;
@@ -160,3 +161,136 @@ document.getElementById("save").onclick = async () => {
   msg.textContent = granted ? "저장했다." : "저장했다. 단, 권한을 거절해서 자동 입력은 안 된다.";
   status();
 };
+
+// 백업 내보내기: 백업 암호로 잠근 파일만 만든다(평문 백업은 없음)
+const bmsg = $("bmsg");
+const ask = (m) => chrome.runtime.sendMessage(m).then((r) => { if (r?.error) throw new Error(r.error); return r; });
+$("bExport").onclick = async () => {
+  const { lock } = await ask({ type: "state" }); // 보호 방식을 방금 바꿨을 수 있어 새로 읽는다
+  bmsg.textContent = "";
+  $("imForm").hidden = true;
+  $("exForm").hidden = !$("exForm").hidden;
+  $("exCur").hidden = lock.mode !== "password";
+  $(lock.mode === "password" ? "exCur" : "ex1").focus();
+};
+$("exForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  if (!$("ex1").value) { bmsg.textContent = "백업 암호를 넣기."; return; }
+  if ($("ex1").value !== $("ex2").value) { bmsg.textContent = "두 백업 암호가 다르다."; return; }
+  const btn = $("exForm").querySelector("button");
+  btn.disabled = true;
+  bmsg.textContent = "만드는 중…";
+  try {
+    const { lock } = await ask({ type: "state" });
+    const auth = lock.mode === "password" ? await pwKey($("exCur").value, lock.salt, lock.iter) : lock.mode === "hello" ? await helloKey(lock.credId, lock.prfSalt) : null;
+    const { meta, key } = await pwNew($("ex1").value);
+    const { data, count } = await ask({ type: "export", auth, key });
+    const d = new Date();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "otp-autofill", v: 1, ...meta, data })], { type: "application/json" }));
+    a.download = `otp-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    $("exForm").reset();
+    $("exForm").hidden = true;
+    bmsg.textContent = `사이트 ${count}개를 파일로 만들었다.`;
+  } catch (e) { bmsg.textContent = "실패: " + why(e); } finally { btn.disabled = false; }
+};
+
+// 가져오기: 바로 저장하지 않고 위 사이트 표에 채운다 → 도메인을 확인하고 '저장'(이때 권한도 묻는다)
+let backup = null;
+$("bImport").onclick = () => { $("exForm").hidden = true; $("bFile").click(); };
+$("bFile").onchange = async () => {
+  const file = $("bFile").files[0];
+  $("bFile").value = ""; // 같은 파일을 다시 골라도 동작하게
+  if (!file) return;
+  $("imForm").hidden = true;
+  bmsg.textContent = "";
+  if (file.type.startsWith("image/")) {
+    const qr = await createImageBitmap(file).then((b) => readQr(b)).catch(() => null);
+    if (!qr) bmsg.textContent = "이미지에서 QR 코드를 찾지 못했다.";
+    else if (!fillQr(qr, "")) bmsg.textContent = "OTP 등록용 QR 코드가 아니다.";
+    return;
+  }
+  const text = (await file.text()).replace(/^\uFEFF/, "").trim();
+  if (text.startsWith("{")) {
+    try { backup = JSON.parse(text); } catch { backup = null; }
+    if (backup?.app !== "otp-autofill" || backup.v !== 1 || !(backup.iter > 0 && backup.iter <= 5000000)) {
+      bmsg.textContent = "읽을 수 없는 파일이다. Authenticator 백업은 암호를 걸지 않은 텍스트 파일만 된다.";
+      return;
+    }
+    $("imForm").hidden = false;
+    $("imPw").focus();
+    return;
+  }
+  const { items, skipped } = parseBackupText(text);
+  if (!items.length) { bmsg.textContent = "파일에서 OTP 비밀키를 찾지 못했다."; return; }
+  fillRows(items, skipped);
+};
+$("imForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  bmsg.textContent = "여는 중…";
+  try {
+    const { items } = await ask({ type: "openBackup", data: backup.data, key: await pwKey($("imPw").value, backup.salt, backup.iter) });
+    $("imForm").reset();
+    $("imForm").hidden = true;
+    fillRows(items, 0);
+  } catch (e) { bmsg.textContent = "실패: " + why(e); }
+};
+function fillRows(items, skipped) {
+  const val = (tr, c) => tr.querySelector(c).value.trim();
+  const used = new Set();
+  let changed = 0, noHost = 0;
+  for (const it of items) {
+    // 도메인이 같은 줄, 도메인을 모르면 이름이 같은 줄에 채운다. 없으면 새 줄
+    const same = (tr) => (it.host ? normHost(val(tr, ".h")) === it.host : val(tr, ".n").toLowerCase() === it.name.toLowerCase());
+    let tr = rows().find((r) => !used.has(r) && (val(r, ".h") || val(r, ".n")) && same(r));
+    if (tr) { if (tr.dataset.from) changed++; }
+    else {
+      tr = addRow({ name: it.name, enabled: it.enabled });
+      tr.querySelector(".h").value = it.host;
+    }
+    used.add(tr);
+    // 이름표 없는 otpauth 한 줄로 넣는다(자릿수·주기를 지키고, 이름을 고쳐도 발급자 검사에 안 걸리게)
+    const q = new URLSearchParams({ secret: it.secret, digits: it.digits || 6, period: it.period || 30, algorithm: (it.algorithm || "SHA-1").replace("-", "") });
+    tr.querySelector(".k").value = "otpauth://totp/?" + q;
+    if (!val(tr, ".h")) noHost++;
+  }
+  rows().filter((r) => !val(r, ".n") && !val(r, ".h") && !val(r, ".k")).forEach((r) => r.remove());
+  bmsg.textContent = `${items.length}개를 위 사이트 표에 채웠다.` + (skipped ? ` 못 읽은 줄 ${skipped}개.` : "");
+  msg.textContent = [noHost && `도메인이 빈 ${noHost}줄을 채우고(필요 없으면 ✕)`, changed && `기존 ${changed}개의 비밀키가 바뀌니 확인하고`, "저장을 눌러야 반영된다."].filter(Boolean).join(" ");
+  const blank = rows().find((r) => used.has(r) && !val(r, ".h"));
+  if (blank) blank.querySelector(".h").focus(); else t.scrollIntoView({ block: "center" });
+}
+
+// QR 하나를 표에 채운다. page = QR이 떠 있던 페이지의 도메인(모르면 "")
+function fillQr(text, page) {
+  const [it] = parseBackupText(text).items;
+  if (!it) return false;
+  if (page && !it.host) {
+    const val = (r, c) => r.querySelector(c).value.trim();
+    const sameName = (r) => val(r, ".n").toLowerCase() === it.name.toLowerCase();
+    const here = rows().find((r) => normHost(val(r, ".h")) && hostMatches(page, normHost(val(r, ".h"))));
+    // 이미 등록한 사이트면 그 줄(이름이 다르면 먼저 묻는다), 이름이 같은 줄이 있으면 그 줄, 아니면 새 줄에 이 페이지 도메인을 적어 둔다
+    if (here) {
+      const ok = sameName(here) || confirm(`이 사이트에는 이미 '${val(here, ".n")}'이(가) 있다. 그 비밀키를 방금 읽은 '${it.name}' QR로 바꿀까?\n\n취소하면 새 줄에 넣는다.`);
+      it.host = ok ? normHost(val(here, ".h")) : "";
+    } else it.host = rows().some(sameName) ? "" : normHost(page);
+  }
+  fillRows([it], 0);
+  bmsg.textContent = "";
+  msg.textContent = `QR 코드를 읽었다. 이름과 도메인이 맞는지 확인하고 — ${msg.textContent}`;
+  return true;
+}
+// 아이콘 메뉴의 QR 스캔 결과를 받는다(이 화면이 이미 열려 있을 때도)
+let taking = false;
+async function takeScan() {
+  if (taking) return;
+  taking = true;
+  const { scanned } = await chrome.storage.session.get("scanned");
+  await chrome.storage.session.remove("scanned");
+  taking = false;
+  if (scanned) fillQr(scanned.text, scanned.page);
+}
+chrome.storage.session.onChanged.addListener((c) => { if (c.scanned?.newValue) takeScan(); });
+if (!state.locked) takeScan();

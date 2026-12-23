@@ -4,7 +4,8 @@
 //   hello    — Windows Hello 패스키(PRF)로 받은 열쇠(AES-GCM). 브라우저 켤 때 지문·PIN 1번
 //   none     — 잠그지 않음(평문)
 // 해제한 키와 열쇠는 storage.session(메모리, 브라우저 닫으면 사라짐)에만 둔다. 페이지(content.js)에는 6자리만 넘긴다.
-import { totp } from "./totp.js";
+import { totp, parseBackupText } from "./totp.js";
+import { readQr } from "./qr.js";
 import { hostMatches, patternFor } from "./sites.js";
 
 const HOST = "com.eesk.otp_autofill";
@@ -89,8 +90,7 @@ async function syncScripts() {
 // 브라우저 시작 때 미리 해독해 둔다(DPAPI 호출 1회 2~3초 — 보안 프로그램 검사 시간). 잠긴 방식이면 조용히 실패.
 chrome.runtime.onStartup.addListener(() => { syncScripts().catch(() => {}); secrets().catch(() => {}); });
 chrome.runtime.onInstalled.addListener(() => { syncScripts().catch(() => {}); secrets().catch(() => {}); });
-// 팝업에서 권한을 물으면 팝업이 닫혀 저장이 끊기므로 설정은 탭으로 연다.
-chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
+// 아이콘 메뉴는 popup.html. 팝업에서 권한을 물으면 팝업이 닫혀 저장이 끊기므로 설정은 탭으로 연다.
 chrome.permissions.onAdded.addListener(() => syncScripts().catch(() => {}));
 chrome.permissions.onRemoved.addListener(() => syncScripts().catch(() => {}));
 
@@ -137,6 +137,17 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       if (await isLocked()) return { error: "locked" };
       return { code: await codeFor(pageHost()) };
     }
+    if (msg.type === "scan") {
+      // scan.js가 드래그한 네모를 캡처해서 읽는다. 비밀키는 페이지에 돌려주지 않고 메모리(session)로 설정 화면에 넘긴다
+      if (!sender.tab?.active) return { error: "스캔하던 탭이 아니에요. 다시 해 주세요." };
+      const url = await chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: "png" });
+      const text = readQr(await createImageBitmap(await (await fetch(url)).blob()), msg.area);
+      if (!text) return { error: "QR 코드를 찾지 못했어요.\n화면을 확대하고 QR 전체가 들어오게 다시 드래그해 주세요." };
+      if (!parseBackupText(text).items.length) return { error: text.startsWith("otpauth-migration:") ? "Google OTP 앱의 '계정 내보내기' QR은 지원하지 않아요." : "OTP 등록용 QR 코드가 아니에요." };
+      await chrome.storage.session.set({ scanned: { text, page: pageHost() } });
+      await chrome.runtime.openOptionsPage();
+      return { ok: true };
+    }
     if (msg.type === "openUnlock") {
       // 페이지의 "잠금 해제" 버튼. 등록한 사이트에서만
       const { sites = [] } = await chrome.storage.local.get("sites");
@@ -158,6 +169,30 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       await chrome.storage.session.set({ key: msg.key });
       await secrets();
       return { ok: true };
+    }
+    if (msg.type === "reset") {
+      // 암호를 잊었을 때: 풀 수 없는 비밀키와 보호 방식만 지운다. 사이트 이름·도메인·기억한 칸은 남긴다
+      const { sites = [] } = await chrome.storage.local.get("sites");
+      await chrome.storage.local.set({ sites: sites.map(({ enc, ...rest }) => rest) });
+      await chrome.storage.local.remove("lock");
+      await chrome.storage.session.remove(["plain", "key"]);
+      return { ok: true };
+    }
+    if (msg.type === "export") {
+      // 백업: 백업 암호로 만든 열쇠(msg.key)로 전체를 잠가서 준다. 암호·패스키 방식이면 풀려 있어도 본인 확인(msg.auth)을 다시 받는다
+      const lock = await getLock();
+      if (NEEDS_KEY.includes(lock.mode)) {
+        const [ok] = await crypt("unprotect", [lock.check || ""], lock, msg.auth).catch(() => []);
+        if (ok !== "ok") return { error: lock.mode === "password" ? "지금 쓰는 암호가 맞지 않다." : "패스키가 맞지 않다." };
+      }
+      const list = Object.values(await secrets()).map(({ name, host, enabled, secret, digits, period, algorithm }) => ({ name, host, enabled, secret, digits, period, algorithm }));
+      if (!list.length) return { error: "저장된 비밀키가 없다." };
+      const [data] = await crypt("protect", [JSON.stringify(list)], { mode: "password" }, msg.key);
+      return { data, count: list.length };
+    }
+    if (msg.type === "openBackup") {
+      const [json] = await crypt("unprotect", [msg.data], { mode: "password" }, msg.key).catch(() => []);
+      return json ? { items: JSON.parse(json) } : { error: "백업 암호가 맞지 않거나 파일이 손상됐다." };
     }
     if (msg.type === "setMode") {
       // 지금 방식으로 풀어서 새 방식으로 다시 잠근다. 한 번에 저장해서 중간에 실패해도 원래 값이 남는다

@@ -36,3 +36,21 @@ export function parseSecret(input) {
   const label = decodeURIComponent(new URL(s).pathname.replace(/^\/+/, ""));
   return { secret: q.get("secret") || "", digits: Number(q.get("digits") || 6), period: Number(q.get("period") || 30), algorithm: alg, label };
 }
+
+// Authenticator 백업(한 줄에 otpauth:// 하나) → [{name, host, secret, digits, period, algorithm}]. 못 읽는 줄(HOTP 등)은 skipped로 센다.
+// 이름은 "발급자"나 "발급자::도메인" 꼴이다. 뒤에 도메인이 있으면 같이 채운다.
+export function parseBackupText(text) {
+  const items = [];
+  let skipped = 0;
+  for (const line of text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    try {
+      if (!line.startsWith("otpauth://totp/")) throw new Error("TOTP가 아니다");
+      const { label, ...p } = parseSecret(line);
+      if (!base32ToBytes(p.secret).length || !["SHA-1", "SHA-256", "SHA-512"].includes(p.algorithm) || !(p.period > 0) || !(p.digits > 0)) throw new Error("형식이 다르다");
+      const issuer = new URL(line).searchParams.get("issuer") || (label.match(/^(.+?(?:::[^:]+)?):[^:]*$/) || [, label])[1];
+      const [name, host = ""] = issuer.split("::");
+      items.push({ name: name.trim(), host: host.trim(), ...p });
+    } catch { skipped++; }
+  }
+  return { items, skipped };
+}

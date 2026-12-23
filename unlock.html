@@ -17,6 +17,8 @@
            display: flex; align-items: center; justify-content: center; gap: 8px; }
   button:hover { background: #1d4ed8; } button:disabled { background: #93b0f0; cursor: default; }
   .msg { min-height: 1.6em; margin: 12px 0 0; font-size: 14px; color: #c33; }
+  .forgot { width: auto; margin: 4px auto 0; padding: 6px 10px; background: none; color: #1d4ed8; font-size: 13px; font-weight: 400; text-decoration: underline; }
+  .forgot:hover { background: #f5f8ff; }
   .foot { margin: 14px 0 0; font-size: 12px; color: #888; }
   .spin { width: 16px; height: 16px; border: 2.5px solid #fff6; border-top-color: #fff; border-radius: 50%; animation: r .7s linear infinite; }
   .spin.big { width: 28px; height: 28px; border-color: #2563eb33; border-top-color: #2563eb; margin: 6px auto; }
@@ -31,6 +33,7 @@
   <form id="pw" hidden><input type="password" id="p" placeholder="암호" /><button id="pb">해제</button></form>
   <button id="h" hidden>패스키로 해제</button>
   <p class="msg" id="msg"></p>
+  <button id="forgot" class="forgot" type="button" hidden>암호를 잊었어요</button>
   <p class="foot">한 번 풀면 브라우저를 닫을 때까지 자동으로 채웁니다.</p>
 </div>
 <script type="module" src="unlock.js"></script>
