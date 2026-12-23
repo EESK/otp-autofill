@@ -17,4 +17,5 @@ export function normHost(input) {
 export const hostMatches = (h, host) => h === host || h.endsWith("." + host);
 
 // 권한·콘텐츠 스크립트용 패턴. "*.example.com" 은 example.com 자신도 포함한다.
-export const patternFor = (host) => `https://*.${host}/*`;
+// http는 암호화가 없지만 등록한 사이트면 채운다(사내 서버 등). 대신 content.js가 http에서는 칸마다 따로 묻고 경고한다.
+export const patternsFor = (host) => [`https://*.${host}/*`, `http://*.${host}/*`];

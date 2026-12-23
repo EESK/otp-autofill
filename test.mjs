@@ -17,7 +17,7 @@ otpauth://totp/Gamma%3A%3Aexample.com:a@b?secret=${S}\notpauth://hotp/X:a?secret
   skipped: 3,
 });
 console.log("ok");
-import { normHost, hostMatches, patternFor } from "./sites.js";
+import { normHost, hostMatches, patternsFor } from "./sites.js";
 assert.equal(normHost(" https://WWW.Example.com/login?x=1 "), "www.example.com");
 assert.equal(normHost("example.com"), "example.com");
 assert.equal(normHost("localhost"), "");
@@ -25,5 +25,6 @@ assert.equal(normHost("not a host"), "");
 assert.ok(hostMatches("example.com", "example.com"));
 assert.ok(hostMatches("www.example.com", "example.com"));
 assert.ok(!hostMatches("xexample.com", "example.com"));
-assert.equal(patternFor("example.com"), "https://*.example.com/*");
+assert.deepEqual(patternsFor("example.com"), ["https://*.example.com/*", "http://*.example.com/*"]);
+assert.equal(normHost("http://192.0.2.7/users/sign_in"), "192.0.2.7");
 console.log("sites ok");

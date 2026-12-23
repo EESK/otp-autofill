@@ -6,7 +6,7 @@
 // 해제한 키와 열쇠는 storage.session(메모리, 브라우저 닫으면 사라짐)에만 둔다. 페이지(content.js)에는 6자리만 넘긴다.
 import { totp, parseBackupText } from "./totp.js";
 import { readQr } from "./qr.js";
-import { hostMatches, patternFor } from "./sites.js";
+import { hostMatches, patternsFor } from "./sites.js";
 
 const HOST = "com.eesk.otp_autofill";
 const MODES = ["dpapi", "password", "hello", "none"];
@@ -77,8 +77,7 @@ async function openUnlock() {
 async function syncScripts() {
   const { sites = [] } = await chrome.storage.local.get("sites");
   const matches = [];
-  for (const s of sites) {
-    const p = patternFor(s.host);
+  for (const p of sites.flatMap((s) => patternsFor(s.host))) {
     if (await chrome.permissions.contains({ origins: [p] })) matches.push(p);
   }
   await chrome.scripting.unregisterContentScripts({ ids: ["otp"] }).catch(() => {});
@@ -237,7 +236,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       });
       await chrome.storage.local.set({ sites });
       // 지운 도메인의 권한은 돌려준다
-      const gone = old.filter((s) => !sites.some((n) => n.host === s.host)).map((s) => patternFor(s.host));
+      const gone = old.filter((s) => !sites.some((n) => n.host === s.host)).flatMap((s) => patternsFor(s.host));
       if (gone.length) await chrome.permissions.remove({ origins: gone }).catch(() => {});
       await chrome.storage.session.remove("plain");
       await syncScripts();

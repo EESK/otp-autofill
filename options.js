@@ -1,5 +1,5 @@
 import { parseSecret, parseBackupText } from "./totp.js";
-import { normHost, hostMatches, patternFor } from "./sites.js";
+import { normHost, hostMatches, patternsFor } from "./sites.js";
 import { readQr } from "./qr.js";
 import { pwKey, pwNew, helloKey, helloNew, why } from "./lock.js";
 
@@ -94,6 +94,8 @@ const rows = () => [...t.querySelectorAll("tr[data-from]")];
 
 sites.forEach((s) => addRow(s));
 if (!sites.length) addRow();
+// 1.8.2 전에 저장한 사이트는 http 권한이 없다
+else if (!(await chrome.permissions.contains({ origins: sites.flatMap((s) => patternsFor(s.host)) }))) msg.textContent = "저장을 한 번 누르면 http 주소에서도 자동 입력된다.";
 document.getElementById("add").onclick = () => addRow().querySelector(".n").focus();
 
 // 상태: 저장된 키로 지금 번호가 계산되는지(인증 도구 번호와 비교용) + 권한 여부
@@ -106,18 +108,33 @@ async function status() {
     const show = (text, cls) => { el.textContent = text; el.className = cls; delete el.dataset.c; };
     if (!host) { show("", "st"); continue; }
     if (r?.error) { show("오류: " + r.error, "st bad"); continue; }
-    if (!(await chrome.permissions.contains({ origins: [patternFor(host)] }))) { show("권한 없음 — 저장 누르기", "st bad"); continue; }
+    if (!(await chrome.permissions.contains({ origins: [patternsFor(host)[0]] }))) { show("권한 없음 — 저장 누르기", "st bad"); continue; }
     if (!c) { show("키 없음", "st"); continue; }
     if (!/^\d+$/.test(c)) { show(c, "st bad"); continue; }
     if (el.dataset.c === c) continue; // 번호가 그대로면 다시 그리지 않는다(원이 끊기지 않게)
     // 원: 번호가 바뀔 때까지 남은 시간만큼 줄어든다. 지난 시간만큼 애니메이션을 앞당겨 시작
     const p = Number(tr.dataset.period);
-    el.innerHTML = `${c}<i class="ring" style="animation-duration:${p}s;animation-delay:-${(Date.now() / 1000) % p}s"></i>`;
+    el.innerHTML = `<button class="copy" title="누르면 복사">${c}<i class="ring" style="animation-duration:${p}s;animation-delay:-${(Date.now() / 1000) % p}s"></i></button>`;
     el.className = "st ok";
     el.dataset.c = c;
   }
 }
 status();
+// 번호를 누르면 복사하고 아래에 잠깐 알린다
+let toastTimer;
+function toast(text) {
+  $("toast").textContent = text;
+  $("toast").classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("on"), 1800);
+}
+t.addEventListener("click", async (ev) => {
+  const td = ev.target.closest(".copy")?.closest("td");
+  if (!td) return;
+  const name = td.parentElement.querySelector(".n").value;
+  try { await navigator.clipboard.writeText(td.dataset.c); toast(`${name} OTP 번호를 복사했습니다`); }
+  catch { toast("복사하지 못했습니다. 다시 눌러 주세요"); }
+});
 // 번호가 바뀌면 1초 안에 반영(bg는 캐시라 가벼움). 도우미 첫 해독처럼 오래 걸리면 겹쳐 부르지 않는다
 let busy = false;
 setInterval(async () => { if (busy) return; busy = true; try { await status(); } finally { busy = false; } }, 1000);
@@ -147,7 +164,7 @@ document.getElementById("save").onclick = async () => {
     }
     list.push(e);
   }
-  const origins = list.map((e) => patternFor(e.host));
+  const origins = list.flatMap((e) => patternsFor(e.host));
   const granted = origins.length ? await chrome.permissions.request({ origins }) : true;
 
   msg.textContent = "암호화해서 저장하는 중…";

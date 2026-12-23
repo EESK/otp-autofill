@@ -20,10 +20,13 @@
 
   // 칸의 이름표: 같은 칸이면 다음에 와도 같은 값이 나오게(주소 경로 + 칸 속성)
   const nameOf = (e) => e.id || e.name || e.placeholder || e.className || "?";
+  // http는 이름표를 따로 둔다 — https에서 "채우기"를 골랐어도 http 페이지에서는 경고와 함께 다시 묻는다(가짜 http 페이지에 몰래 채워지지 않게)
+  const HTTP = location.protocol === "http:";
+  const path = (HTTP ? "http|" : "") + location.pathname;
   function fp(t) {
-    if (t.one) return `${location.pathname}|one|${nameOf(t.one)}`;
+    if (t.one) return `${path}|one|${nameOf(t.one)}`;
     const p = t.split[0].parentElement?.parentElement;
-    return `${location.pathname}|split|${p ? p.id || p.className : ""}|${nameOf(t.split[0])}`;
+    return `${path}|split|${p ? p.id || p.className : ""}|${nameOf(t.split[0])}`;
   }
 
   function candidates() {
@@ -55,6 +58,7 @@
          box-shadow:0 8px 28px #0004;padding:18px 20px;width:360px;box-sizing:border-box;
          font:15px/1.5 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
       .t{font-size:17px;font-weight:700;margin-bottom:8px;color:#1d4ed8} .s{display:block;margin-top:4px;font-size:13px;color:#555}
+      .w{display:block;margin-top:8px;font-size:13px;font-weight:700;color:#c33}
       .r{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
       button{font:inherit;font-size:15px;border-radius:8px;padding:8px 14px;cursor:pointer;border:1px solid #ccc;background:#f5f5f5;color:#111}
       .y{background:#2563eb;color:#fff;border-color:#2563eb;font-weight:700}
@@ -90,7 +94,7 @@
       asking = null;
     };
     const decide = (allow) => { unmark(); fields[key] = allow; chrome.runtime.sendMessage({ type: "decide", key, allow }).catch(() => {}); if (allow) tick(); };
-    panel(`<b>파란 테두리</b>가 깜빡이는 칸에 OTP를 자동으로 채울까요?<span class="s">문자·이메일로 받은 인증번호 칸이면 "이 칸은 안 함"</span>`, [
+    panel(`<b>파란 테두리</b>가 깜빡이는 칸에 OTP를 자동으로 채울까요?<span class="s">문자·이메일로 받은 인증번호 칸이면 "이 칸은 안 함"</span>${HTTP ? `<span class="w">⚠ 암호화되지 않은(http) 사이트입니다. 입력한 내용을 같은 네트워크에서 엿볼 수 있으니 믿을 수 있는 사이트에서만 채우세요.</span>` : ""}`, [
       ["x", "나중에", () => { dismissed.add(key); unmark(); }],
       ["n", "이 칸은 안 함", () => decide(false)],
       ["y", "채우기", () => decide(true)],
