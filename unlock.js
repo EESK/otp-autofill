@@ -11,9 +11,17 @@ if (!locked) done();
 chrome.storage.session.onChanged.addListener((c) => { if (c.key?.newValue) done(); });
 $("wait").hidden = true;
 
+// 암호가 틀렸다는 안내는 암호 칸 바로 아래, 패스키 안내는 버튼 아래
+function fail(text) {
+  const pw = lock.mode === "password";
+  $(pw ? "e" : "msg").textContent = text;
+  if (pw) $("p").setAttribute("aria-invalid", !!text);
+}
+$("p").oninput = () => fail("");
+
 // 누르는 즉시 버튼에 도는 표시 — 패스키 창은 1~2초 늦게 뜰 수 있다
 async function unlock(btn, label, make) {
-  $("msg").textContent = "";
+  fail("");
   btn.disabled = true;
   btn.innerHTML = `<span class="spin"></span>${label}`;
   try {
@@ -22,7 +30,7 @@ async function unlock(btn, label, make) {
     btn.textContent = "풀렸습니다";
     done();
   } catch (e) {
-    $("msg").textContent = why(e);
+    fail(why(e));
     btn.disabled = false;
     btn.textContent = btn.dataset.text;
   }
@@ -35,7 +43,7 @@ if (lock.mode === "hello") f.textContent = "패스키를 쓸 수 없어요";
 f.onclick = async () => {
   if (!confirm("저장된 비밀키를 모두 지우고 처음부터 다시 설정할까요?\n\n지운 비밀키는 되돌릴 수 없습니다. 사이트마다 비밀키를 다시 넣어야 하고, 따로 보관해 두지 않았다면 그 사이트에서 OTP를 다시 등록해야 할 수 있습니다.\n\n사이트 이름과 도메인은 남습니다.")) return;
   const r = await chrome.runtime.sendMessage({ type: "reset" }).catch((e) => ({ error: e.message }));
-  if (r?.error) { $("msg").textContent = "초기화 실패: " + r.error; return; }
+  if (r?.error) { $("msg").textContent = "초기화하지 못했습니다: " + r.error; return; }
   if (back) return location.replace(back);
   await chrome.runtime.openOptionsPage();
   window.close();

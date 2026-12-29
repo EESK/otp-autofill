@@ -9,11 +9,12 @@
   root.innerHTML = `<style>
     .g{position:fixed;inset:0;z-index:2147483647;background:#0008;cursor:crosshair;user-select:none;touch-action:none}
     .g.on{background:none}
-    .t{position:fixed;left:50%;top:24px;transform:translateX(-50%);z-index:2147483647;background:#fff;color:#111;border:2px solid #2563eb;border-radius:14px;padding:16px;
-       box-shadow:0 8px 28px #0004;font:15px/1.5 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;pointer-events:none;white-space:pre-line;text-align:center}
-    .b{position:fixed;box-sizing:border-box;border:2px solid #2563eb;box-shadow:0 0 0 100vmax #0008;display:none}
+    .t{position:fixed;left:50%;top:24px;transform:translateX(-50%);z-index:2147483647;background:#fff;color:#000;border-radius:20px;padding:16px 24px;
+       box-shadow:0 0 0 1px #00000014,0 12px 40px #0000003d;font:15px/1.5 "Pretendard Variable",Pretendard,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;letter-spacing:normal;pointer-events:none;white-space:pre-line;text-align:center}
+    @media (prefers-color-scheme:dark){.t{background:#1c1c1e;color:#fff;box-shadow:0 0 0 1px #ffffff1f,0 12px 40px #0000003d}}
+    .b{position:fixed;box-sizing:border-box;border:2px solid #0088ff;box-shadow:0 0 0 100vmax #0008;display:none}
     [hidden]{display:none}</style>
-    <div class="g"><div class="b"></div></div><div class="t">QR 코드를 네모 안에 들어오게 드래그하세요\n취소: Esc</div>`;
+    <div class="g"><div class="b"></div></div><div class="t">QR 코드를 네모 안에 들어오게 드래그해 주세요\n취소: Esc</div>`;
   const g = root.querySelector(".g"), box = root.querySelector(".b"), tip = root.querySelector(".t");
   let from = null;
   const rect = (e) => ({ x: Math.min(from.x, e.clientX), y: Math.min(from.y, e.clientY), w: Math.abs(from.x - e.clientX), h: Math.abs(from.y - e.clientY) });
@@ -42,7 +43,7 @@
     const whole = r.w < 10 || r.h < 10; // 드래그 없이 누르기만 하면 보이는 화면 전체에서 찾는다
     const area = whole ? { x: 0, y: 0, w: 1, h: 1 } : { x: r.x / innerWidth, y: r.y / innerHeight, w: r.w / innerWidth, h: r.h / innerHeight };
     let res;
-    try { res = await chrome.runtime.sendMessage({ type: "scan", area }); } catch { res = { error: "확장과 연결이 끊겼어요. 페이지를 새로고침하고 다시 해 주세요." }; }
+    try { res = await chrome.runtime.sendMessage({ type: "scan", area }); } catch { res = { error: "확장과 연결이 끊겼습니다. 페이지를 새로고침하고 다시 해 주세요." }; }
     if (!res?.error) return close();
     tip.textContent = res.error;
     tip.hidden = false;

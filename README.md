@@ -3,10 +3,11 @@
 등록한 사이트에서 **OTP 입력칸이 뜨면 6자리를 바로 채워 주는** Chrome(크로미엄 계열) 확장입니다.
 휴대폰 인증 앱을 꺼내 번호를 옮겨 적는 일을 없앱니다. **제출(인증) 버튼은 누르지 않습니다** — 칸만 채웁니다.
 
-- 빌드 도구 없음. 순수 JavaScript(Manifest V3) + Web Crypto. 외부 코드는 QR 해독용 [jsQR](https://github.com/cozmo/jsQR) 하나
+- 빌드 도구 없음. 순수 JavaScript(Manifest V3) + Web Crypto. 외부 코드는 QR 해독용 [jsQR](https://github.com/cozmo/jsQR) 하나, 글꼴은 [Pretendard](https://github.com/orioncactus/pretendard)(OFL 1.1)
 - 화면의 **QR 코드를 드래그해서 등록**
 - 비밀키 보호 방식을 사용자가 고름: **패스키 · 암호 · Windows DPAPI 도우미 · 잠금 없음**
 - 처음 보는 입력칸은 **"여기 채울까요?"** 묻고 칸별로 기억(문자·이메일 인증번호 칸 오입력 방지)
+- 번호를 가져오는 중 · 채웠음 · 못 가져옴을 오른쪽 아래 작은 창으로 알림
 
 ## 동작 화면 흐름
 
@@ -94,6 +95,7 @@ flowchart LR
 | `sites.js` | 도메인 정리·비교 |
 | `lock.js` | 페이지 쪽 열쇠 만들기(Service Worker는 WebAuthn을 못 씀) |
 | `popup.*`, `scan.js`, `qr.js` | 아이콘 메뉴, QR 드래그 화면, QR 읽기(`lib/jsQR.js`, Apache-2.0) |
+| `ui.css`, `lib/PretendardVariable.woff2` | 설정·잠금 해제·아이콘 메뉴 공통 글꼴과 색 |
 | `options.*`, `unlock.*` | 설정 화면, 잠금 해제 창 |
 | `host/` | DPAPI 네이티브 호스트(C#) · `setup.ps1`(빌드+ID 찾기+등록) |
 | `dev/passkey-test.html` | 패스키 저장 위치·PRF 지원 시험(개발용) |

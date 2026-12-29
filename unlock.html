@@ -2,35 +2,41 @@
 <html lang="ko">
 <meta charset="utf-8" />
 <title>OTP 자동 입력 — 잠금 해제</title>
+<link rel="stylesheet" href="ui.css" />
 <style>
+  /* 설정 화면과 같은 여백: 붙은 것 8, 묶음 안 16, 묶음 사이·카드 안쪽 24 */
+  :root { --space-sm: 8px; --space-md: 16px; --space-lg: 24px; --tap: 48px; }
   html, body { height: 100%; margin: 0; }
-  body { display: grid; place-items: center; background: #f1f5fb; color: #111;
-         font: 15px/1.6 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  .card { width: 380px; background: #fff; border-radius: 16px; box-shadow: 0 10px 40px #1d4ed81f, 0 1px 3px #0001;
-          padding: 32px 32px 26px; text-align: center; box-sizing: border-box; }
-  .icon { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 50%; background: #e8efff; display: grid; place-items: center; font-size: 30px; }
-  h1 { font-size: 20px; margin: 0 0 6px; color: #1d4ed8; }
-  .sub { color: #555; font-size: 14px; margin: 0 0 22px; }
-  input { font: inherit; width: 100%; box-sizing: border-box; padding: 11px 14px; border: 1.5px solid #cbd5e1; border-radius: 10px; outline: none; margin-bottom: 10px; }
-  input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px #2563eb33; }
-  button { font: inherit; font-weight: 700; width: 100%; padding: 11px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; cursor: pointer;
-           display: flex; align-items: center; justify-content: center; gap: 8px; }
-  button:hover { background: #1d4ed8; } button:disabled { background: #93b0f0; cursor: default; }
-  .msg { min-height: 1.6em; margin: 12px 0 0; font-size: 14px; color: #c33; }
-  .forgot { width: auto; margin: 4px auto 0; padding: 6px 10px; background: none; color: #1d4ed8; font-size: 13px; font-weight: 400; text-decoration: underline; }
-  .forgot:hover { background: #f5f8ff; }
-  .foot { margin: 14px 0 0; font-size: 12px; color: #888; }
-  .spin { width: 16px; height: 16px; border: 2.5px solid #fff6; border-top-color: #fff; border-radius: 50%; animation: r .7s linear infinite; }
-  .spin.big { width: 28px; height: 28px; border-color: #2563eb33; border-top-color: #2563eb; margin: 6px auto; }
+  body { display: grid; place-items: center; background: var(--bg); color: var(--text);
+         font: 15px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+  .card { width: 380px; max-width: calc(100vw - 2 * var(--space-md)); background: var(--card); border-radius: 20px;
+          padding: var(--space-lg); text-align: center; box-sizing: border-box; }
+  .icon { width: 64px; height: 64px; margin: 0 auto var(--space-md); border-radius: 50%; background: var(--tint); color: var(--blue-text); display: grid; place-items: center; }
+  h1 { font-size: 20px; line-height: 1.4; margin: 0 0 var(--space-sm); }
+  .sub { color: var(--sub); font-size: 14px; margin: 0 0 var(--space-lg); }
+  input::placeholder { color: var(--sub); opacity: 1; } @media (prefers-color-scheme: dark) { input::placeholder { color: var(--text); opacity: .87; } }
+  input { font: inherit; width: 100%; box-sizing: border-box; min-height: var(--tap); padding: 0 var(--space-md); border: 1px solid var(--field); border-radius: 10px; outline: none; background: transparent; color: var(--text); }
+  input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--ring); } input[aria-invalid=true] { border-color: var(--red); }
+  /* 오류 글 자리를 늘 비워 둬서 글이 떠도 버튼이 밀리지 않는다 */
+  .err { display: block; text-align: left; min-height: var(--space-lg); line-height: var(--space-lg); color: var(--red); font-size: 12px; font-weight: 400; }
+  button { font: inherit; font-weight: 700; width: 100%; min-height: var(--tap); padding: 0 var(--space-md); border: 0; border-radius: 12px; background: var(--blue); color: #fff; cursor: pointer;
+           display: flex; align-items: center; justify-content: center; gap: var(--space-sm); }
+  button:hover { background: var(--blue-hover); } button:disabled { background: var(--dim); color: var(--sub); cursor: default; }
+  .msg { min-height: 1.6em; margin: var(--space-sm) 0 0; font-size: 14px; color: var(--red); } #pw:not([hidden]) ~ .msg:empty { display: none; }
+  .forgot { width: auto; min-height: 32px; margin: var(--space-sm) auto 0; padding: 0 var(--space-sm); border-radius: 8px; background: none; color: var(--blue-text); font-size: 13px; font-weight: 400; text-decoration: underline; }
+  .forgot:hover { background: var(--tint); }
+  .foot { margin: var(--space-md) 0 0; font-size: 12px; color: var(--sub); word-break: keep-all; }
+  .spin { width: 16px; height: 16px; border: 2.5px solid var(--ring); border-top-color: var(--blue); border-radius: 50%; animation: r .7s linear infinite; }
+  .spin.big { width: 28px; height: 28px; border-color: var(--ring); border-top-color: var(--blue); margin: var(--space-sm) auto; }
   @keyframes r { to { transform: rotate(360deg); } }
   [hidden] { display: none !important; }
 </style>
 <div class="card">
-  <div class="icon">🔒</div>
+  <div class="icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
   <h1>OTP 자동 입력 잠금 해제</h1>
   <p class="sub" id="sub">확인하는 중…</p>
   <div id="wait" class="spin big"></div>
-  <form id="pw" hidden><input type="password" id="p" placeholder="암호" /><button id="pb">해제</button></form>
+  <form id="pw" hidden><input type="password" id="p" placeholder="암호" aria-label="암호" aria-describedby="e" /><span class="err" id="e" role="status"></span><button id="pb">해제</button></form>
   <button id="h" hidden>패스키로 해제</button>
   <p class="msg" id="msg"></p>
   <button id="forgot" class="forgot" type="button" hidden>암호를 잊었어요</button>

@@ -14,7 +14,7 @@ const NEEDS_KEY = ["password", "hello"];
 
 async function native(op, items) {
   const r = await chrome.runtime.sendNativeMessage(HOST, { op, items });
-  if (!r || r.error) throw new Error(r?.error || "호스트 응답 없음");
+  if (!r || r.error) throw new Error(r?.error || "호스트가 응답하지 않습니다.");
   return r.items;
 }
 
@@ -138,11 +138,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     }
     if (msg.type === "scan") {
       // scan.js가 드래그한 네모를 캡처해서 읽는다. 비밀키는 페이지에 돌려주지 않고 메모리(session)로 설정 화면에 넘긴다
-      if (!sender.tab?.active) return { error: "스캔하던 탭이 아니에요. 다시 해 주세요." };
+      if (!sender.tab?.active) return { error: "스캔하던 탭이 아닙니다. 다시 해 주세요." };
       const url = await chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: "png" });
       const text = readQr(await createImageBitmap(await (await fetch(url)).blob()), msg.area);
-      if (!text) return { error: "QR 코드를 찾지 못했어요.\n화면을 확대하고 QR 전체가 들어오게 다시 드래그해 주세요." };
-      if (!parseBackupText(text).items.length) return { error: text.startsWith("otpauth-migration:") ? "Google OTP 앱의 '계정 내보내기' QR은 지원하지 않아요." : "OTP 등록용 QR 코드가 아니에요." };
+      if (!text) return { error: "QR 코드를 찾지 못했습니다.\n화면을 확대하고 QR 전체가 들어오게 다시 드래그해 주세요." };
+      if (!parseBackupText(text).items.length) return { error: text.startsWith("otpauth-migration:") ? "Google OTP 앱의 '계정 내보내기' QR은 지원하지 않습니다." : "OTP 등록용 QR 코드가 아닙니다." };
       await chrome.storage.session.set({ scanned: { text, page: pageHost() } });
       await chrome.runtime.openOptionsPage();
       return { ok: true };
@@ -164,7 +164,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       // 페이지가 만든 열쇠가 맞는지 check(잠근 "ok")를 열어 본다
       const lock = await getLock();
       const [ok] = await crypt("unprotect", [lock.check || ""], lock, msg.key).catch(() => []);
-      if (ok !== "ok") return { error: lock.mode === "password" ? "암호가 맞지 않다." : "열쇠가 맞지 않다(패스키를 지웠다면 비밀키를 다시 넣어야 한다)." };
+      if (ok !== "ok") return { error: lock.mode === "password" ? "암호가 맞지 않습니다." : "패스키가 맞지 않습니다. 패스키를 지웠다면 비밀키를 다시 넣어야 합니다." };
       await chrome.storage.session.set({ key: msg.key });
       await secrets();
       return { ok: true };
@@ -182,22 +182,22 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       const lock = await getLock();
       if (NEEDS_KEY.includes(lock.mode)) {
         const [ok] = await crypt("unprotect", [lock.check || ""], lock, msg.auth).catch(() => []);
-        if (ok !== "ok") return { error: lock.mode === "password" ? "지금 쓰는 암호가 맞지 않다." : "패스키가 맞지 않다." };
+        if (ok !== "ok") return { error: lock.mode === "password" ? "지금 쓰는 암호가 맞지 않습니다." : "패스키가 맞지 않습니다." };
       }
       const list = Object.values(await secrets()).map(({ name, host, enabled, secret, digits, period, algorithm }) => ({ name, host, enabled, secret, digits, period, algorithm }));
-      if (!list.length) return { error: "저장된 비밀키가 없다." };
+      if (!list.length) return { error: "저장된 비밀키가 없습니다." };
       const [data] = await crypt("protect", [JSON.stringify(list)], { mode: "password" }, msg.key);
       return { data, count: list.length };
     }
     if (msg.type === "openBackup") {
       const [json] = await crypt("unprotect", [msg.data], { mode: "password" }, msg.key).catch(() => []);
-      return json ? { items: JSON.parse(json) } : { error: "백업 암호가 맞지 않거나 파일이 손상됐다." };
+      return json ? { items: JSON.parse(json) } : { error: "백업 암호가 맞지 않거나 파일이 손상됐습니다." };
     }
     if (msg.type === "setMode") {
       // 지금 방식으로 풀어서 새 방식으로 다시 잠근다. 한 번에 저장해서 중간에 실패해도 원래 값이 남는다
       if (!MODES.includes(msg.mode)) return { error: "denied" };
       const raw = NEEDS_KEY.includes(msg.mode) ? msg.key : null;
-      if (NEEDS_KEY.includes(msg.mode) && !(Array.isArray(raw) && raw.length === 32)) return { error: "열쇠가 없다" };
+      if (NEEDS_KEY.includes(msg.mode) && !(Array.isArray(raw) && raw.length === 32)) return { error: "열쇠를 만들지 못했습니다. 다시 시도해 주세요." };
       if (msg.mode === "dpapi") await native("protect", ["ok"]); // 도우미가 설치돼 있는지 먼저 확인
       const map = await secrets();
       const { sites = [] } = await chrome.storage.local.get("sites");
@@ -209,6 +209,21 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       await chrome.storage.local.set({ sites, lock });
       if (raw) await chrome.storage.session.set({ key: raw });
       else await chrome.storage.session.remove("key");
+      return { ok: true };
+    }
+    if (msg.type === "setEnabled") {
+      // 설정 화면의 스위치. 누르는 즉시 그 사이트의 자동 입력만 켜고 끈다(고치던 다른 칸은 저장하지 않는다)
+      const { sites = [] } = await chrome.storage.local.get("sites");
+      const site = sites.find((s) => s.host === msg.host);
+      if (!site) return { error: "저장된 사이트를 찾지 못했습니다." };
+      site.enabled = !!msg.enabled;
+      await chrome.storage.local.set({ sites });
+      // 해독해 둔 목록에도 같은 값이 있다(백업 파일에 쓰임)
+      const map = await secrets().catch(() => null);
+      if (map?.[msg.host]) {
+        map[msg.host].enabled = site.enabled;
+        await chrome.storage.session.set({ plain: map });
+      }
       return { ok: true };
     }
     if (msg.type === "codes") {

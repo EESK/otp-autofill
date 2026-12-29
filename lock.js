@@ -29,7 +29,7 @@ export async function helloKey(credId, prfSalt) {
     },
   });
   const out = prfOut(c);
-  if (!out) throw new Error("이 PC의 Windows Hello가 열쇠 만들기(PRF)를 지원하지 않는다. 다른 방식을 고르기.");
+  if (!out) throw new Error("이 PC의 Windows Hello가 열쇠 만들기(PRF)를 지원하지 않습니다. 다른 방식을 골라 주세요.");
   return [...new Uint8Array(out)];
 }
 
@@ -52,4 +52,4 @@ export async function helloNew() {
 }
 
 // 취소·시간 초과는 알아듣게
-export const why = (e) => (e?.name === "NotAllowedError" ? "취소했거나 시간이 지났다." : e?.message || String(e));
+export const why = (e) => (e?.name === "NotAllowedError" ? "취소했거나 시간이 지났습니다." : e?.message || String(e));

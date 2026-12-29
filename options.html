@@ -1,125 +1,135 @@
 <!doctype html>
 <html lang="ko" hidden><!-- 잠겼는지 확인 전엔 숨김(해제 화면으로 넘어갈 때 번쩍임 방지) -->
 <meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
 <title>OTP 자동 입력 — 설정</title>
+<link rel="stylesheet" href="ui.css" />
 <style>
-  /* 여백은 이 세 값만 쓴다: 같은 묶음 안 8, 묶음 사이 24, 카드·타일 안쪽 16/24 */
-  :root { --space-sm: 8px; --space-md: 16px; --space-lg: 24px; --tap: 48px; }
-  body { margin: 0; background: #f1f5fb; color: #111; min-width: 820px;
-         font: 14px/1.6 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  main { max-width: 1040px; margin: 0 auto; padding: var(--space-lg); }
-  header { display: flex; align-items: center; gap: var(--space-md); margin-bottom: var(--space-lg); padding: 0 var(--space-lg); } /* 카드 안 글자와 같은 시작선 */
-  header .icon { width: 44px; height: 44px; border-radius: 12px; background: #2563eb; color: #fff; display: grid; place-items: center; font-size: 22px; }
-  header h1 { font-size: 20px; margin: 0; } header p { margin: 0; color: #666; font-size: 13px; }
-  .card { background: #fff; border-radius: 16px; box-shadow: 0 6px 24px #1d4ed814, 0 1px 3px #0001; padding: var(--space-lg); margin-bottom: var(--space-lg); }
-  .card.first { box-shadow: 0 0 0 2px #2563eb, 0 6px 24px #1d4ed826; }
-  h2 { font-size: 16px; margin: 0 0 var(--space-sm); display: flex; align-items: center; gap: var(--space-sm); }
-  .badge { font-size: 12px; font-weight: 700; color: #1d4ed8; background: #e8efff; border-radius: 99px; padding: 0 var(--space-sm); }
-  .hint { color: #666; font-size: 13px; margin: 0 0 var(--space-lg); }
-  #first { margin: 0 0 var(--space-lg); padding: var(--space-md); border-radius: 10px; background: #eef4ff; color: #1d4ed8; }
-  code { background: #f1f5f9; border-radius: 4px; padding: 0 var(--space-sm); font: 12px Consolas, monospace; }
+/* 여백은 이 세 값만 쓴다: 같은 묶음 안 8, 묶음 사이 24, 카드·타일 안쪽 16/24 */
+:root { --space-sm: 8px; --space-md: 16px; --space-lg: 24px; --tap: 48px; }
+* { box-sizing: border-box; } [hidden] { display: none; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+main { max-width: 1040px; margin: 0 auto; padding: 0 var(--space-lg) var(--space-lg); }
+h1 { font-size: 20px; line-height: 1.4; margin: 0; } h2 { font-size: 16px; margin: 0 0 var(--space-sm); }
 
-  /* 보호 방식: 고르는 타일 — 라디오와 제목을 한 줄, 설명은 제목 아래 같은 시작선 */
-  .modes { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: var(--space-sm); } /* 4칸 높이 같게 */
-  .modes label { display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-sm); align-content: start;
-                 padding: var(--space-md); border: 1.5px solid #e2e8f0; border-radius: 12px; cursor: pointer; transition: .15s; }
-  .modes label:hover { border-color: #93b0f0; }
-  .modes label:has(input:checked) { border-color: #2563eb; background: #f5f8ff; box-shadow: 0 0 0 3px #2563eb22; }
-  .modes label:has(input:disabled) { opacity: .5; cursor: not-allowed; }
-  .modes input { grid-row: 1; align-self: center; accent-color: #2563eb; }
-  .modes b { grid-column: 2; font-size: 15px; } .modes small { grid-column: 2; color: #666; font-size: 12.5px; }
-  .fields { display: flex; gap: var(--space-sm); margin-top: var(--space-md); } .fields[hidden], .fields [hidden] { display: none; }
-  .fields button { flex: none; }
-  .note { margin: var(--space-md) 0 0; padding: var(--space-md); border-radius: 10px; background: #eef4ff; color: #1d4ed8; font-size: 13px; }
-  .row { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; margin-top: var(--space-lg); }
+/* 유리는 이 막대 한 곳에만. 아래 카드가 비쳐 지나간다 */
+.bar { position: sticky; top: var(--space-sm); z-index: 2; display: flex; align-items: center; gap: var(--space-md); margin: 0 0 var(--space-lg); padding: var(--space-md) var(--space-lg); border-radius: 24px;
+  background: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); box-shadow: inset 0 1px 0 var(--edge), 0 8px 24px #00000014; }
+.top { height: var(--space-sm); }
+.icon { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--blue); color: #fff; display: grid; place-items: center; }
+.bar p { margin: 0; font-size: 13px; } .grow { flex: 1; } .guard { display: flex; align-items: center; gap: var(--space-sm); font-weight: 600; white-space: nowrap; }
+@media (prefers-reduced-transparency: reduce) { .bar { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; } }
 
-  input[type=checkbox], input[type=radio] { margin: 0; }
-  input:not([type=checkbox]):not([type=radio]) { font: inherit; width: 100%; box-sizing: border-box; min-height: var(--tap); padding: 0 var(--space-sm); border: 1.5px solid #cbd5e1; border-radius: 8px; outline: none; background: #fff; }
-  input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px #2563eb33; }
-  button { font: inherit; font-weight: 700; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--space-md); border: 0; border-radius: 9px; background: #2563eb; color: #fff; cursor: pointer; }
-  button:hover { background: #1d4ed8; } button:disabled { background: #93b0f0; cursor: default; }
-  button.ghost { background: #fff; color: #1d4ed8; border: 1.5px solid #c7d6f7; } button.ghost:hover { background: #f5f8ff; }
+.card { background: var(--card); border-radius: 20px; padding: var(--space-lg); margin: 0 0 var(--space-lg); }
+.hint, .foot { color: var(--sub); font-size: 13px; } .hint { margin: 0 0 var(--space-md); } .foot { margin: var(--space-lg) 0 0; }
+code { background: var(--bg); border-radius: 4px; padding: 0 4px; font: 12px Consolas, monospace; }
+.row { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; margin-top: var(--space-lg); } .st { font-size: 13px; color: var(--sub); }
 
-  /* 사이트 표 — 첫 칸·끝 칸은 안쪽 여백 0으로 카드 글자 시작선에 맞춤 */
-  table { border-collapse: collapse; width: 100%; }
-  th { font-size: 12px; font-weight: 700; color: #64748b; text-align: left; padding: 0 var(--space-sm) var(--space-sm); border-bottom: 1px solid #e2e8f0; }
-  td { padding: var(--space-sm); border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-  th:first-child, td:first-child { padding-left: 0; } th:last-child, td:last-child { padding-right: 0; }
-  .name { width: 13%; } .host { width: 19%; }
-  .auto { white-space: nowrap; } .auto label { display: inline-flex; align-items: center; gap: var(--space-sm); min-height: var(--tap); margin-right: var(--space-sm); vertical-align: middle; cursor: pointer; } .auto input { accent-color: #2563eb; }
-  .auto button { font-size: 12px; font-weight: 400; padding: 0 var(--space-sm); background: #fff; color: #1d4ed8; border: 1px solid #c7d6f7; vertical-align: middle; }
-  .auto button:disabled { color: #94a3b8; border-color: #e2e8f0; background: #fff; }
-  .del { background: none; color: #94a3b8; padding: 0; font-weight: 400; } .del:hover { background: #fee2e2; color: #c33; }
-  .st { font-size: 13px; color: #555; white-space: nowrap; }
-  td.st.ok { color: #047857; font-weight: 700; font-variant-numeric: tabular-nums; } .ok { color: #047857; } .bad { color: #c33; }
-  /* 번호 = 누르면 복사. 글자 시작선은 머리글과 맞춘다 */
-  .copy { padding: 0; background: none; color: inherit; } .copy:hover { background: none; text-decoration: underline; }
-  #toast { position: fixed; left: 50%; bottom: var(--space-lg); transform: translateX(-50%); padding: var(--space-md); border-radius: 10px; background: #111; color: #fff; opacity: 0; transition: opacity .15s; pointer-events: none; }
-  #toast.on { opacity: 1; }
-  /* 남은 시간 원: --p 1 → 0으로 줄며 한 바퀴 */
-  @property --p { syntax: "<number>"; inherits: false; initial-value: 1; }
-  .ring { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-left: var(--space-sm); vertical-align: -2px;
-          background: conic-gradient(#2563eb calc(var(--p) * 1turn), #dbe4f3 0); animation: drain 30s linear infinite; }
-  @keyframes drain { from { --p: 1; } to { --p: 0; } }
-  .foot { color: #888; font-size: 12.5px; margin: var(--space-lg) 0 0; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: var(--space-sm); border: 0; margin: 0; padding: 0; }
+.modes label { display: grid; grid-template-columns: auto 1fr auto; column-gap: var(--space-sm); align-content: start; padding: var(--space-md); border: 1.5px solid var(--tile); border-radius: 12px; cursor: pointer; transition: border-color .15s, background .15s; }
+.modes label:hover { border-color: var(--field); } .modes label:has(:checked) { border-color: var(--blue); background: var(--picked); box-shadow: 0 0 0 3px var(--ring); }
+.modes input { margin: 0; align-self: center; accent-color: var(--blue); } .modes b { font-size: 15px; } .modes small { grid-column: 2 / -1; color: var(--sub); font-size: 13px; }
+.using { display: none; align-self: center; font-size: 12px; font-weight: 700; color: var(--blue-text); background: var(--tint); border-radius: 99px; padding: 0 var(--space-sm); }
+
+.fields { display: flex; align-items: flex-start; gap: var(--space-md); margin-top: var(--space-md); } .fields label { flex: 1; font-size: 13px; font-weight: 600; } .fields button { margin-top: 21px; }
+.txt { display: block; font: inherit; font-weight: 400; font-size: 14px; color: var(--text); width: 100%; min-height: var(--tap); padding: 0 var(--space-sm); border: 1px solid var(--field); border-radius: 10px; outline: 0; background: transparent; }
+.txt::placeholder { color: var(--sub); opacity: 1; } .txt:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--ring); } .txt[aria-invalid=true] { border-color: var(--red); }
+.err { display: block; color: var(--red); font-size: 12px; font-weight: 400; } .modes label.now .using { display: block; } .err:empty { display: none; }
+button { font: inherit; font-weight: 700; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--space-md); border: 0; border-radius: 12px; background: var(--blue); color: #fff; cursor: pointer; }
+button:hover { background: var(--blue-hover); } button:disabled { background: var(--dim); color: var(--sub); cursor: default; }
+.ghost { background: var(--tint); color: var(--blue-text); } .ghost:hover { background: var(--tint-hover); }
+.soft { background: var(--soft); color: var(--text); } .soft:hover { background: var(--soft-hover); }
+
+details { margin: 0 0 var(--space-md); font-size: 13px; } summary { display: inline-flex; align-items: center; gap: var(--space-sm); min-height: 32px; color: var(--blue-text); font-weight: 600; cursor: pointer; list-style: none; border-radius: 8px; }
+summary::before { content: ""; width: 7px; height: 7px; border: solid; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s ease-out; } details[open] summary::before { transform: rotate(45deg); }
+details ul { margin: var(--space-sm) 0; padding-left: 20px; color: var(--sub); } details li + li { margin-top: 4px; }
+
+table { border-collapse: collapse; width: 100%; table-layout: fixed; } th { font-size: 12px; font-weight: 700; color: var(--sub); text-align: left; padding: 0 var(--space-sm) var(--space-sm); border-bottom: 1px solid var(--hairline); }
+td { padding: var(--space-sm); vertical-align: top; } th:first-child, td:first-child { padding-left: 0; } th:last-child, td:last-child { padding-right: 0; } .c1 { width: 14%; } .c2 { width: 20%; } .c4 { width: 160px; } .c5 { width: 130px; } .c6 { width: 48px; }
+.mid { white-space: nowrap; } .mid > * { vertical-align: middle; } .sw { display: inline-flex; align-items: center; gap: var(--space-sm); min-height: var(--tap); cursor: pointer; }
+input.on { appearance: none; margin: 0; flex: none; position: relative; width: 38px; height: 22px; border-radius: 11px; background: var(--off); cursor: pointer; transition: background .2s ease-out; }
+input.on::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 9px; background: #fff; box-shadow: 0 1px 3px #0003; transition: transform .2s ease-out, width .1s ease-out; }
+input.on:checked { background: var(--on); } input.on:checked::after { transform: translateX(16px); } input.on:active::after { width: 22px; } input.on:checked:active::after { transform: translateX(12px); }
+.sw span::after { content: "꺼짐"; } input.on:checked + span::after { content: "켜짐"; }
+.mini { font-size: 12px; font-weight: 600; min-height: 32px; border-radius: 8px; padding: 0 var(--space-sm); margin-left: var(--space-sm); } .mini:disabled { background: var(--soft); opacity: .6; }
+.plain { background: none; color: var(--sub); padding: 0; } .plain:hover { background: var(--soft); } .del:hover { background: #ff3b301f; color: var(--red); }
+.copy { color: var(--ok); font-variant-numeric: tabular-nums; } .copy:hover { background: none; text-decoration: underline; }
+@property --p { syntax: "<number>"; inherits: false; initial-value: 1; }
+.ring { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-left: var(--space-sm); vertical-align: -2px; background: conic-gradient(var(--blue) calc(var(--p) * 1turn), var(--tile) 0); animation: drain 30s linear infinite; } @keyframes drain { from { --p: 1 } to { --p: 0 } }
+
+/* 열릴 때 온 길로 닫힌다 */
+.pop { transition: opacity .2s ease-out, transform .2s ease-out, display .2s allow-discrete; } .pop[hidden] { display: none; opacity: 0; transform: translateY(-8px); }
+@starting-style { .pop { opacity: 0; transform: translateY(-8px); } }
+.note { margin: var(--space-md) 0 0; padding: var(--space-md); border-radius: 10px; background: var(--tint); color: var(--blue-text); font-size: 13px; }
+#toast { position: fixed; z-index: 3; left: 50%; bottom: var(--space-lg); padding: var(--space-md); border-radius: 12px; background: #1c1c1e; color: #fff; opacity: 0; transform: translate(-50%, 8px); transition: opacity .2s ease-out, transform .2s ease-out; pointer-events: none; } #toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* 창이 좁거나 200% 확대하면 표를 한 사이트씩 세로로 */
+@media (max-width: 859px) {
+  .modes { grid-template-columns: 1fr; } .fields { flex-direction: column; align-items: stretch; } .fields button { margin: 0; } .bar { flex-wrap: wrap; border-radius: 20px; } .bar .sub { display: none; } .del { margin-left: -17px; }
+  table, tbody, tr, td { display: block; } tr:first-child { display: none; } td, td:first-child, td:last-child { padding: 0 0 var(--space-sm); } tr + tr + tr { margin-top: var(--space-lg); }
+  td[data-l]::before { content: attr(data-l); display: block; font-size: 12px; font-weight: 700; color: var(--sub); }
+}
+html { scroll-padding: 120px 0 80px; } /* 위 막대에 가리지 않게 */
+.card.first { box-shadow: 0 0 0 2px var(--blue); } #first { margin: 0 0 var(--space-md); }
+.modes label:has(:disabled) { opacity: .5; cursor: not-allowed; }
+td .st { display: inline-flex; align-items: center; min-height: var(--tap); line-height: 1.4; } .bad { color: var(--red); }
 </style>
+<div class="top"></div>
 <main>
-<header><div class="icon">🔑</div><div><h1>OTP 자동 입력</h1><p>등록한 사이트의 OTP 칸에 6자리를 채웁니다. 제출 버튼은 누르지 않습니다.</p></div></header>
+<header class="bar">
+  <div class="icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/></svg></div>
+  <div class="grow"><h1>OTP 자동 입력</h1><p class="sub">등록한 사이트의 OTP 칸에 6자리를 채웁니다. 제출 버튼은 누르지 않습니다.</p></div>
+  <span class="guard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span id="cur"></span></span>
+  <button class="soft" id="lockNow" title="해독해 둔 키를 메모리에서 지움 — 잠금 해제 창·첫 해독 속도를 시험할 때">지금 잠그기</button>
+</header>
 
 <section class="card" id="mode">
-  <h2>비밀키 보호 방식 <span class="badge">지금: <span id="cur"></span></span></h2>
+  <h2>비밀키 보호 방식</h2>
   <p class="hint">비밀키를 이 PC에 어떻게 잠가 둘지 고릅니다.</p>
-  <p id="first" hidden>👋 처음이면 <b>비밀키를 어떻게 지킬지</b> 먼저 고르고 "이 방식으로 바꾸기"를 누르세요. 설치 없이 쓰려면 <b>패스키</b>나 <b>암호</b>.</p>
-  <div class="modes">
-    <label title="크롬에서는 Google 비밀번호 관리자에 저장됩니다(Windows Hello는 확장용 패스키를 지원하지 않음)"><input type="radio" name="m" value="hello" /><b>패스키</b><small>브라우저 켤 때 PIN 1번. Google 비밀번호 관리자에 저장</small></label>
-    <label><input type="radio" name="m" value="password" /><b>암호</b><small>브라우저 켤 때 암호 1번</small></label>
-    <label><input type="radio" name="m" value="dpapi" /><b>Windows 보안 도우미</b><small>묻지 않음. <code>host\setup.ps1</code> 설치 필요</small></label>
-    <label><input type="radio" name="m" value="none" /><b>잠금 없음</b><small>비밀키를 암호화하지 않고 저장(권장 안 함)</small></label>
-  </div>
-  <div id="pwnew" class="fields" hidden><input type="password" id="pw1" placeholder="새 암호(4자 이상)" /><input type="password" id="pw2" placeholder="한 번 더" /></div>
-  <div class="row">
-    <button id="apply">이 방식으로 바꾸기</button>
-    <button id="lockNow" class="ghost" title="해독해 둔 키를 메모리에서 지움 — 잠금 해제 창·첫 해독 속도를 시험할 때">지금 잠그기</button>
-    <span id="mmsg" class="st"></span>
-  </div>
+  <p id="first" class="note" hidden>처음이면 <b>비밀키를 어떻게 지킬지</b> 먼저 고르고 "이 방식으로 바꾸기"를 눌러 주세요. 설치 없이 쓰려면 <b>패스키</b>나 <b>암호</b>.</p>
+  <fieldset class="modes" aria-label="비밀키 보호 방식">
+    <label title="크롬에서는 Google 비밀번호 관리자에 저장됩니다(Windows Hello는 확장용 패스키를 지원하지 않음)"><input type="radio" name="m" value="hello"><b>패스키</b><span class="using">사용 중</span><small>브라우저 켤 때 PIN 1번. Google 비밀번호 관리자에 저장</small></label>
+    <label><input type="radio" name="m" value="password"><b>암호</b><span class="using">사용 중</span><small>브라우저 켤 때 암호 1번</small></label>
+    <label><input type="radio" name="m" value="dpapi"><b>Windows 보안 도우미</b><span class="using">사용 중</span><small>묻지 않음. <code>host\setup.ps1</code> 설치 필요</small></label>
+    <label><input type="radio" name="m" value="none"><b>잠금 없음</b><span class="using">사용 중</span><small>비밀키를 암호화하지 않고 저장(권장 안 함)</small></label>
+  </fieldset>
+  <div class="fields pop" id="pwnew" hidden><label>새 암호(4자 이상)<input class="txt" type="password" id="pw1" autocomplete="new-password" aria-describedby="e1"><span class="err" id="e1" role="status"></span></label><label>새 암호 한 번 더<input class="txt" type="password" id="pw2" autocomplete="new-password" aria-describedby="e2"><span class="err" id="e2" role="status"></span></label></div>
+  <div class="row"><button id="apply" disabled>이 방식으로 바꾸기</button><span class="st" id="mmsg" role="status"></span></div>
 </section>
 
 <section class="card">
   <h2>사이트</h2>
-  <p class="hint">이름·도메인을 적고 비밀키(base32) 또는 <code>otpauth://...</code> 전체를 붙여 넣은 뒤 저장. QR 코드가 보이는 페이지에서 확장 아이콘 → <b>QR 코드 스캔</b>을 쓰면 자동으로 적힙니다. 도메인은 하위 도메인까지 포함(<code>example.com</code> → <code>www.example.com</code>). 처음 보는 입력칸은 화면 오른쪽 아래에서 <b>채울지 묻고</b>, 고른 결과를 칸마다 기억합니다.</p>
-  <table id="t">
-    <tr><th class="name">이름</th><th class="host">도메인</th><th>비밀키</th><th class="auto">자동 입력</th><th>OTP 번호</th><th></th></tr>
-  </table>
-  <div class="row"><button id="add" class="ghost">+ 사이트 추가</button> <button id="save">저장</button> <span id="msg" class="st"></span></div>
-  <p class="foot">저장할 때 해당 도메인 접근 권한을 묻습니다. 암호화되지 않은 http 사이트는 처음 채울 때 경고합니다. 이미 열린 탭은 새로고침해야 적용됩니다. 문자·이메일 인증번호 칸을 잘못 골랐으면 자동 입력 옆 <b>초기화</b>를 누르면 다시 묻습니다.</p>
+  <p class="hint">이름, 도메인, 비밀키를 적고 저장합니다. 자동 입력은 누르는 즉시 바뀝니다.</p>
+  <details><summary>비밀키를 넣는 방법과 도메인 규칙</summary><ul>
+    <li>비밀키(base32)나 <code>otpauth://...</code> 전체를 붙여 넣습니다.</li>
+    <li>QR 코드가 보이는 페이지에서 확장 아이콘 → <b>QR 코드 스캔</b>을 쓰면 자동으로 적힙니다.</li>
+    <li>하위 도메인까지 포함합니다. <code>example.com</code>을 적으면 <code>www.example.com</code>에도 채웁니다.</li>
+    <li>처음 보는 입력칸은 채울지 먼저 묻고, 고른 결과를 기억합니다. 잘못 골랐으면 <b>초기화</b>를 누릅니다.</li>
+    <li>암호화되지 않은 http 사이트는 처음 채울 때 경고합니다.</li></ul></details>
+  <table id="t"><tr><th class="c1">이름</th><th class="c2">도메인</th><th>비밀키</th><th class="c4">자동 입력</th><th class="c5">OTP 번호</th><th class="c6"></th></tr></table>
+  <div class="row"><button class="ghost" id="add">+ 사이트 추가</button><button id="save">저장</button><span class="st" id="msg" role="status"></span></div>
+  <p class="foot">저장할 때 사이트 접근 권한을 묻습니다. 이미 열린 탭은 새로고침해야 적용됩니다.</p>
 </section>
 
 <section class="card">
   <h2>백업</h2>
-  <p class="hint">PC를 바꾸거나 암호를 잊었을 때를 대비해 사이트와 비밀키를 파일로 보관합니다. 파일은 <b>백업 암호</b>로 잠그며, 이 암호를 잊으면 파일을 열 수 없습니다.</p>
-  <div class="row">
-    <button id="bExport" class="ghost">내보내기</button>
-    <button id="bImport" class="ghost">가져오기</button>
-    <input type="file" id="bFile" accept=".json,.txt,image/*" hidden />
-    <span id="bmsg" class="st"></span>
-  </div>
-  <form id="exForm" hidden>
-  <p class="note"><b>백업 암호</b>는 지금 새로 정하는 암호입니다. 나중에 이 백업 파일을 <b>가져오기</b>로 열 때만 필요하고, 평소 OTP를 채울 때는 묻지 않습니다.</p>
-  <div class="fields">
-    <input type="password" id="exCur" placeholder="지금 쓰는 암호" autocomplete="off" />
-    <input type="password" id="ex1" placeholder="새 백업 암호" autocomplete="new-password" />
-    <input type="password" id="ex2" placeholder="백업 암호 한 번 더" autocomplete="new-password" />
-    <button>파일 만들기</button>
-  </div>
+  <p class="hint">PC를 바꾸거나 암호를 잊었을 때를 대비해 사이트와 비밀키를 파일로 보관합니다.</p>
+  <div class="row" style="margin-top:0"><button class="ghost" id="bExport">내보내기</button><button class="ghost" id="bImport">가져오기</button><input type="file" id="bFile" accept=".json,.txt,image/*" hidden><span class="st" id="bmsg" role="status"></span></div>
+  <form id="exForm" class="pop" hidden>
+    <p class="note">백업 파일을 잠글 암호를 새로 정합니다. 가져올 때만 필요하고, 이 암호를 잊으면 파일을 열 수 없습니다.</p>
+    <div class="fields">
+      <label>지금 쓰는 암호<input class="txt" type="password" id="exCur" autocomplete="off" aria-describedby="e5"><span class="err" id="e5" role="status"></span></label>
+      <label>새 백업 암호(4자 이상)<input class="txt" type="password" id="ex1" autocomplete="new-password" aria-describedby="e3"><span class="err" id="e3" role="status"></span></label>
+      <label>새 백업 암호 한 번 더<input class="txt" type="password" id="ex2" autocomplete="new-password" aria-describedby="e4"><span class="err" id="e4" role="status"></span></label>
+      <button>파일 만들기</button>
+    </div>
+    <p class="st" id="exmsg" role="status"></p>
   </form>
-  <form id="imForm" hidden>
-  <p class="note">이 파일을 <b>내보낼 때 정한 백업 암호</b>를 넣으세요.</p>
-  <div class="fields">
-    <input type="password" id="imPw" placeholder="백업 암호" autocomplete="off" />
-    <button>열기</button>
-  </div>
+  <form id="imForm" class="pop" hidden>
+    <p class="note">이 파일을 <b>내보낼 때 정한 백업 암호</b>를 넣어 주세요.</p>
+    <div class="fields"><label>백업 암호<input class="txt" type="password" id="imPw" autocomplete="off" aria-describedby="e6"><span class="err" id="e6" role="status"></span></label><button>열기</button></div>
   </form>
-  <p class="foot">가져오기는 이 확장의 백업 파일과 Authenticator 확장의 백업 파일(텍스트), OTP 등록 QR 이미지를 읽습니다. Authenticator 백업 파일에는 비밀키가 그대로 적혀 있으니 가져온 뒤 지우세요.</p>
+  <p class="foot">이 확장과 Authenticator 확장의 백업 파일, OTP 등록 QR 이미지를 읽습니다. Authenticator 백업 파일에는 비밀키가 그대로 적혀 있으니 가져온 뒤 지우세요.</p>
 </section>
 </main>
 <div id="toast" role="status"></div>

@@ -6,7 +6,7 @@ export function base32ToBytes(s) {
   const out = [];
   for (const ch of clean) {
     const i = A.indexOf(ch);
-    if (i < 0) throw new Error("비밀키에 base32가 아닌 문자가 있다: " + ch);
+    if (i < 0) throw new Error("비밀키에 base32가 아닌 문자가 있습니다: " + ch);
     val = (val << 5) | i;
     bits += 5;
     if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; }
@@ -46,7 +46,7 @@ export function parseBackupText(text) {
     try {
       if (!line.startsWith("otpauth://totp/")) throw new Error("TOTP가 아니다");
       const { label, ...p } = parseSecret(line);
-      if (!base32ToBytes(p.secret).length || !["SHA-1", "SHA-256", "SHA-512"].includes(p.algorithm) || !(p.period > 0) || !(p.digits > 0)) throw new Error("형식이 다르다");
+      if (!base32ToBytes(p.secret).length || !["SHA-1", "SHA-256", "SHA-512"].includes(p.algorithm) || !(p.period > 0) || !(p.digits > 0)) throw new Error("형식이 다릅니다.");
       const issuer = new URL(line).searchParams.get("issuer") || (label.match(/^(.+?(?:::[^:]+)?):[^:]*$/) || [, label])[1];
       const [name, host = ""] = issuer.split("::");
       items.push({ name: name.trim(), host: host.trim(), ...p });
