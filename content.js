@@ -13,11 +13,6 @@
   const NOT = /sms|phone|mobile|e-?mail|휴대|핸드폰|전화|문자|이메일|메일/i;
   const desc = (e) => `${e.id} ${e.name} ${e.placeholder} ${e.className} ${e.getAttribute("aria-label") || ""}`;
 
-  let conf;
-  try { conf = await chrome.runtime.sendMessage({ type: "conf" }); } catch { return; }
-  if (!conf?.site || conf.enabled === false) return;
-  const fields = conf.fields || {};
-
   // 칸의 이름표: 같은 칸이면 다음에 와도 같은 값이 나오게(주소 경로 + 칸 속성)
   const nameOf = (e) => e.id || e.name || e.placeholder || e.className || "?";
   // http는 이름표를 따로 둔다 — https에서 "채우기"를 골랐어도 http 페이지에서는 경고와 함께 다시 묻는다(가짜 http 페이지에 몰래 채워지지 않게)
@@ -69,8 +64,10 @@
       .i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--tint);color:var(--blue-text)} .done .i{background:var(--ok-bg);color:var(--ok)} .bad .i{background:var(--warn-bg);color:var(--warn)}
       .c{flex:none;align-self:flex-start;display:grid;place-items:center;width:32px;min-height:32px;padding:0;border-radius:50%;background:none;color:var(--sub)}
       .spin{box-sizing:border-box;width:20px;height:20px;border:2.5px solid #0088ff33;border-top-color:#0088ff;border-radius:50%;animation:r .7s linear infinite}
+      /* 늦게 보이는 것을 타이머가 아니라 CSS로 — 페이지 스크립트가 멈춰 있어도 제때 보이고 계속 돈다 */
+      .wait{animation-delay:.3s;animation-fill-mode:backwards}
       @keyframes in{from{opacity:0;transform:translateY(8px)}}
-      @media (prefers-reduced-motion:reduce){.b{animation:none} button{transition:none} button:active{transform:none}}
+      @media (prefers-reduced-motion:reduce){.b{animation-duration:1ms} button{transition:none} button:active{transform:none}}
       @keyframes r{to{transform:rotate(360deg)}}</style>
       ${html}`;
     const close = () => host.remove();
@@ -81,13 +78,27 @@
   // 버튼을 골라야 하는 창
   const panel = (body, btns) => show(`<div class="b" role="dialog" aria-label="OTP 자동 입력"><div class="t"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/></svg>OTP 자동 입력</div><div class="m">${body}</div>
       <div class="r">${btns.map(([c, label]) => `<button class="${c}">${label}</button>`).join("")}</div></div>`, btns);
-  // 알리기만 하는 창: 상태 동그라미 + 굵은 한 줄 + 설명. kind: wait(도는 표시) / done / bad(닫기 ✕가 있음)
+  // 알리기만 하는 창: 상태 동그라미 + 굵은 한 줄 + 설명. kind: wait(0.3초 뒤에 보이는 도는 표시) / busy(바로 보이는 도는 표시) / done / bad(닫기 ✕가 있음)
   const ICONS = {
     wait: `<span class="spin"></span>`,
+    busy: `<span class="spin"></span>`,
     done: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4.5 4.5L19 7"/></svg>`,
     bad: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v8M12 18v.01"/></svg>`,
   };
   const notice = (kind, title, sub = "") => show(`<div class="b n ${kind}" role="status"><span class="i">${ICONS[kind]}</span><div><strong>${title}</strong>${sub ? `<p>${sub}</p>` : ""}</div>${kind === "bad" ? `<button class="c" aria-label="닫기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>` : ""}</div>`, kind === "bad" ? [["c", "", () => {}]] : []);
+
+  // 설정을 물어보는 첫 왕복도 페이지나 PC가 바쁘면 몇 초 밀린다. 그동안 빈 OTP 칸이 보이면 도는 표시를 띄운다
+  const valueOf = (t) => (t.one ? t.one.value : t.split.map((e) => e.value).join(""));
+  let early = null; // 첫 표시를 닫는 함수. 첫 번호를 채울 때까지 이어서 쓴다
+  const look = () => { if (!early && candidates().some((t) => !valueOf(t))) early = notice("wait", "OTP 자동 입력을 준비하는 중", "페이지나 PC가 바쁘면 몇 초 걸릴 수 있습니다."); };
+  const endEarly = () => { early?.(); early = null; };
+  look();
+  const looking = setInterval(look, 200);
+  let conf;
+  try { conf = await chrome.runtime.sendMessage({ type: "conf" }); } catch { /* 확장이 다시 로드된 경우 등 */ }
+  clearInterval(looking);
+  if (!conf?.site || conf.enabled === false) return endEarly();
+  const fields = conf.fields || {};
 
   let asking = null; // 지금 묻고 있는 칸의 이름표
   const dismissed = new Set(); // 이번 페이지에서 "나중에"로 닫은 칸
@@ -126,7 +137,7 @@
       ["x", "나중에", () => {}],
       ["y", "잠금 해제", async () => {
         // 창이 뜰 때까지 도는 표시
-        const close = notice("wait", "잠금 해제 창을 여는 중");
+        const close = notice("busy", "잠금 해제 창을 여는 중");
         await chrome.runtime.sendMessage({ type: "openUnlock" }).catch(() => {});
         setTimeout(close, 800);
       }],
@@ -146,20 +157,17 @@
     }
     if (!t) return;
     if (fields[key] !== true) return ask(t, key);
-    const value = () => (t.one ? t.one.value : t.split.map((e) => e.value).join(""));
-    const cur = value();
+    const cur = valueOf(t);
     if (cur && cur !== last) return; // 사용자가 직접 넣은 값
     busy = true;
-    let close = null, wait = 0;
+    let close = null;
     try {
       // conf 때 받은 번호가 아직 유효하면(바뀌기 1초 전까지) 그대로, 아니면 새로 받는다
       if (conf.locked && !lockAsked) askUnlock(); // conf에서 이미 잠김을 알면 왕복 없이 바로
       let code = conf.code && Date.now() < conf.until - 1000 ? conf.code : null;
       if (!code) {
-        // 도우미의 첫 해독은 몇 초 걸린다. 0.3초 넘게 걸리면 도는 표시를 띄운다(이미 채운 칸의 번호를 바꿀 때는 안 띄움)
-        if (!cur && !conf.locked && !failed) wait = setTimeout(() => {
-          close = notice("wait", "OTP 번호를 가져오는 중", "브라우저를 켠 뒤 처음에는 10초쯤 걸릴 수 있습니다.");
-        }, 300);
+        // 도우미의 첫 해독은 몇 초 걸린다. 0.3초 넘게 걸리면 도는 표시가 보인다(이미 채운 칸의 번호를 바꿀 때는 안 띄움)
+        if (!cur && !conf.locked && !failed && !early) close = notice("wait", "OTP 번호를 가져오는 중", "브라우저를 켠 뒤 처음에는 10초쯤 걸릴 수 있습니다.");
         const r = await chrome.runtime.sendMessage({ type: "code" });
         if (r?.error === "locked" && !lockAsked) askUnlock();
         code = r?.code;
@@ -168,7 +176,7 @@
           notice("bad", "OTP 번호를 가져오지 못했습니다", "확장 설정에서 이 사이트의 OTP 번호가 나오는지 확인해 주세요.");
         }
       }
-      if (!code || code === cur || value() !== cur) return; // 기다리는 동안 사용자가 직접 넣었으면 덮어쓰지 않는다
+      if (!code || code === cur || valueOf(t) !== cur) return; // 기다리는 동안 사용자가 직접 넣었으면 덮어쓰지 않는다
       if (t.one) put(t.one, code);
       else t.split.forEach((e, i) => put(e, code[i] || ""));
       last = code;
@@ -177,7 +185,6 @@
     } catch {
       // 확장이 다시 로드된 경우 등 — 무시
     } finally {
-      clearTimeout(wait);
       close?.();
       busy = false;
     }
@@ -185,5 +192,5 @@
 
   new MutationObserver(tick).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
   setInterval(tick, 500); // 늦게 뜨는 칸 대비 + 30초마다 바뀌는 코드 갱신
-  tick();
+  tick().finally(endEarly);
 })();
